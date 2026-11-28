@@ -20,6 +20,10 @@ bin\x64\Debug\AudioControlsGallery.Wpf.exe --screenshots <dir>   # saves a PNG p
 
 Packaging: `dotnet pack Audio-Centric-Controls.sln -c Release --no-build` writes Core and Wpf packages to `bin\x64\Release\packages\`. `scripts\verify-packages.ps1` builds, tests, packs, inspects the packages, then builds `examples\PackageConsumer.Wpf` from them and runs it with `--smoke`. That app is deliberately **not** in the solution and does not import the repo's `Directory.Build.props`: it is the "outside consumer" check, with its own `nuget.config` and a private restore folder. The library assemblies are `PlatformTarget=AnyCPU` (pure IL, usable by AnyCPU and ARM64 apps), but they are still built by the x64 solution configurations into `bin\x64\<Configuration>\`. The version is the single `<Version>` in `Directory.Build.props`.
 
+- Package contents and metadata come from `scripts\nuget\<PackageId>.nuspec`. Both library csprojs import `scripts\nuget\NuspecPack.targets`, which sets `NuspecFile` and fills the `$tokens$`. Those are version, authors and paths, plus the repository commit from Source Link.
+- Edit the `.nuspec` to change what goes into a package.
+- The sibling repo `..\Loki` (a WPF DAW) copies these packages into its `src\packages` (pinned by its lock file) and uses the controls in its test bench.
+
 `Directory.Build.props` sets the TFM (`net8.0-windows`; Core overrides it to plain `net8.0`), forces Platform=x64 when it is empty or AnyCPU, and sets OutputPath. WPF tests save renders of the controls when `ACC_RENDER_DIR` is set. Use that, or `--screenshots`, to check artwork visually after rendering changes.
 
 ## Architecture

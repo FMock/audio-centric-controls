@@ -1,0 +1,31 @@
+<Project>
+  <!--
+    Makes "dotnet pack" build a library's package from scripts\nuget\<PackageId>.nuspec instead
+    of from project metadata. Imported by the packable library projects.
+
+    The manifests use $tokens$ that are filled in here just before the nuspec is generated, after
+    Source Link has determined the repository commit:
+      version, authors, copyright   from Directory.Build.props
+      outdir, projectdir, reporoot  absolute paths of the build output, project and repo root
+      repositoryUrl/Commit          for the <repository> element (Source Link)
+
+    IncludeSymbols/SymbolPackageFormat (Directory.Build.props) still apply: NuGet moves the .pdb
+    files listed in the manifest into the .snupkg.
+  -->
+  <PropertyGroup>
+    <NuspecFile>$(MSBuildThisFileDirectory)$(PackageId).nuspec</NuspecFile>
+    <NuspecBasePath>$(MSBuildProjectDirectory)</NuspecBasePath>
+  </PropertyGroup>
+
+  <Target Name="AccSetNuspecProperties"
+          BeforeTargets="GenerateNuspec"
+          DependsOnTargets="InitializeSourceControlInformation">
+    <PropertyGroup>
+      <_AccOutDir>$([System.IO.Path]::GetFullPath('$(OutDir)'))</_AccOutDir>
+      <_AccProjectDir>$([MSBuild]::EnsureTrailingSlash('$(MSBuildProjectDirectory)'))</_AccProjectDir>
+      <_AccRepositoryCommit>$(SourceRevisionId)</_AccRepositoryCommit>
+      <_AccRepositoryCommit Condition="'$(_AccRepositoryCommit)' == ''">unknown</_AccRepositoryCommit>
+      <NuspecProperties>version=$(PackageVersion);authors=$(Authors);copyright=$(Copyright);outdir=$(_AccOutDir);projectdir=$(_AccProjectDir);reporoot=$(RepoRoot);repositoryUrl=$(RepositoryUrl);repositoryCommit=$(_AccRepositoryCommit)</NuspecProperties>
+    </PropertyGroup>
+  </Target>
+</Project>

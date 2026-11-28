@@ -15,7 +15,8 @@
     <InternalsVisibleTo Include="AudioCentric.Controls.Core.Tests" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="README.md" Pack="true" PackagePath="\" />
-    <None Include="..\..\assets\icon.png" Pack="true" PackagePath="\" Visible="false" />
+    <None Include="README.md" />
   </ItemGroup>
+  <!-- Package contents (including README.md and assets\icon.png) come from scripts\nuget\AudioCentric.Controls.Core.nuspec. -->
+  <Import Project="..\..\scripts\nuget\NuspecPack.targets" />
 </Project>
