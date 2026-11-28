@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Package manifest for AudioCentric.Controls.Wpf. Used by "dotnet pack" through
+  scripts\nuget\NuspecPack.targets, which supplies the $tokens$ from MSBuild properties.
+  Depends on AudioCentric.Controls.Core at the same version. The .pdb entry goes to the
+  .snupkg symbol package, not the main package.
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>AudioCentric.Controls.Wpf</id>
+    <version>$version$</version>
+    <authors>$authors$</authors>
+    <license type="expression">MIT</license>
+    <icon>icon.png</icon>
+    <readme>README.md</readme>
+    <projectUrl>https://github.com/FMock/audio-centric-controls</projectUrl>
+    <description>WPF renderer for Audio-Centric-Controls: vintage VU/peak/RMS meters, LED meters, knobs, faders, illuminated switches, waveform display, oscilloscope, FFT spectrum analyzer, frequency-response/EQ graph and stereo correlation meter.</description>
+    <copyright>$copyright$</copyright>
+    <tags>audio wpf vu-meter peak-meter knob fader oscilloscope spectrum-analyzer waveform eq dsp controls</tags>
+    <repository type="git" url="$repositoryUrl$" commit="$repositoryCommit$" />
+    <dependencies>
+      <group targetFramework="net8.0-windows7.0">
+        <dependency id="AudioCentric.Controls.Core" version="$version$" exclude="Build,Analyzers" />
+      </group>
+    </dependencies>
+    <frameworkReferences>
+      <group targetFramework="net8.0-windows7.0">
+        <frameworkReference name="Microsoft.WindowsDesktop.App.WPF" />
+      </group>
+    </frameworkReferences>
+  </metadata>
+  <files>
+    <file src="$outdir$AudioCentric.Controls.Wpf.dll" target="lib\net8.0-windows7.0" />
+    <file src="$outdir$AudioCentric.Controls.Wpf.xml" target="lib\net8.0-windows7.0" />
+    <file src="$outdir$AudioCentric.Controls.Wpf.pdb" target="lib\net8.0-windows7.0" />
+    <file src="$projectdir$README.md" target="" />
+    <file src="$reporoot$assets\icon.png" target="" />
+  </files>
+</package>

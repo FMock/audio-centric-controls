@@ -9,6 +9,24 @@ Two packages are produced:
 
 Each package contains the library, its XML documentation (IntelliSense), a README and an icon. A `.snupkg` symbol package and Source Link let debuggers step into the sources.
 
+## Package manifests
+
+The package contents and metadata are defined by `.nuspec` manifests in `scripts/nuget/`:
+
+| File | Purpose |
+|---|---|
+| `AudioCentric.Controls.Core.nuspec` | Core package: DLL, XML docs, README, icon; the `.pdb` goes to the `.snupkg` |
+| `AudioCentric.Controls.Wpf.nuspec` | Wpf package: the same, plus the dependency on Core at the same version and the WPF framework reference |
+| `NuspecPack.targets` | Imported by both library projects. Points `dotnet pack` at `<PackageId>.nuspec` and fills in its `$tokens$` |
+
+`NuspecPack.targets` fills in these `$tokens$`:
+
+- `$version$`, `$authors$` and `$copyright$` from `Directory.Build.props`;
+- `$outdir$`, `$projectdir$` and `$reporoot$`;
+- `$repositoryUrl$` and `$repositoryCommit$`, where the commit comes from Source Link.
+
+`dotnet pack` still does the packing, so the commands below and `scripts/verify-packages.ps1` are unchanged. To change what goes into a package, edit its `.nuspec`. The project's `Description` and `Pack` items no longer affect the package.
+
 ## Build the packages
 
 ```

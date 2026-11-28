@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Package manifest for AudioCentric.Controls.Core. Used by "dotnet pack" through
+  scripts\nuget\NuspecPack.targets, which supplies the $tokens$ from MSBuild properties.
+  The .pdb entry goes to the .snupkg symbol package, not the main package.
+-->
+<package xmlns="http://schemas.microsoft.com/packaging/2013/05/nuspec.xsd">
+  <metadata>
+    <id>AudioCentric.Controls.Core</id>
+    <version>$version$</version>
+    <authors>$authors$</authors>
+    <license type="expression">MIT</license>
+    <icon>icon.png</icon>
+    <readme>README.md</readme>
+    <projectUrl>https://github.com/FMock/audio-centric-controls</projectUrl>
+    <description>Framework-neutral scale mappings, display dynamics, state models and data contracts for Audio-Centric-Controls.</description>
+    <copyright>$copyright$</copyright>
+    <tags>audio wpf vu-meter peak-meter knob fader oscilloscope spectrum-analyzer waveform eq dsp controls</tags>
+    <repository type="git" url="$repositoryUrl$" commit="$repositoryCommit$" />
+    <dependencies>
+      <group targetFramework="net8.0" />
+    </dependencies>
+  </metadata>
+  <files>
+    <file src="$outdir$AudioCentric.Controls.Core.dll" target="lib\net8.0" />
+    <file src="$outdir$AudioCentric.Controls.Core.xml" target="lib\net8.0" />
+    <file src="$outdir$AudioCentric.Controls.Core.pdb" target="lib\net8.0" />
+    <file src="$projectdir$README.md" target="" />
+    <file src="$reporoot$assets\icon.png" target="" />
+  </files>
+</package>
