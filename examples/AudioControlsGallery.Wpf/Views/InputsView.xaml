@@ -86,6 +86,42 @@
                 </StackPanel>
             </Border>
 
+            <!-- Vintage channel strip -->
+            <Border Style="{StaticResource ConsolePanel}">
+                <StackPanel>
+                    <TextBlock Text="Vintage channel strip" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,0,0,14" TextWrapping="Wrap"
+                               Text="FaderStyle=LongThrow: a Penny &amp; Giles-style long-throw fader printed on the host's own faceplate (engraved dB scale, moulded cap, line turns red when muted). FaderStyle=Miniature: a short-throw fader for track headers. PanKnob: a Marconi-style knob from L to R with a centre detent; KnobStyle=Marconi on any RotaryKnob." />
+                    <Border Background="#FF5B6977" BorderBrush="#FF2A323A" BorderThickness="1" CornerRadius="3" Padding="18,14" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,26,0">
+                                <acc:RotaryKnob KnobStyle="Marconi" KnobColor="#FF8E2A22" Width="78" Height="78" Minimum="-24" Maximum="24" Detent="0"
+                                                Step="0.5" ShowValueArc="False" TickCount="9" ScaleColor="#FFEDE6D3" Value="{Binding InputTrimDb}" />
+                                <TextBlock Text="TRIM · Marconi" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
+                                <acc:PanKnob x:Name="VintagePan" Width="78" Height="78" Margin="0,18,0,0" />
+                                <TextBlock Text="PAN" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding Value, ElementName=VintagePan, Converter={StaticResource LevelText}, ConverterParameter=pan}"
+                                           Style="{StaticResource Readout}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,26,0">
+                                <acc:ConsoleFader FaderStyle="LongThrow" Width="80" Height="300" IndicatorColor="White"
+                                                  ValueDb="{Binding FaderDb}" IsMuted="{Binding IsMuted}" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="36" Height="36" Margin="0,8,0,0" OnLabel="MUTE"
+                                                       LampColor="#FFFF3A26" IsChecked="{Binding IsMuted}" />
+                                <TextBlock Text="{Binding FaderText}" Style="{StaticResource Readout}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel VerticalAlignment="Center" Width="240">
+                                <TextBlock Text="MINIATURE · horizontal" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" HorizontalAlignment="Left" />
+                                <acc:ConsoleFader x:Name="MiniFader" FaderStyle="Miniature" Orientation="Horizontal" Height="30" ValueDb="-6"
+                                                  IndicatorColor="White" Margin="0,6,0,0" />
+                                <TextBlock Text="{Binding ValueDb, ElementName=MiniFader, Converter={StaticResource LevelText}, ConverterParameter=dB}"
+                                           Style="{StaticResource Readout}" FontSize="13" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
             <!-- Switches -->
             <Border Style="{StaticResource ConsolePanel}">
                 <StackPanel>

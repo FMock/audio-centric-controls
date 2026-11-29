@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-Audio-Centric-Controls is an MIT-licensed library of reusable, realistic, DPI-scalable vintage audio controls (analog VU/peak/RMS meters, LED bar meters, rotary knobs, console faders, illuminated switches, waveform display, oscilloscope, FFT spectrum analyzer, frequency-response graph with editable EQ bands, stereo correlation meter, and vintage parts: tuning dial, bandspread dial, jewel lamp, chicken-head knob style). WPF is the first renderer. The design spec is `docs/Audio-Centric-Controls-Public.docx` (per-control formulas, display defaults, API properties, verification lists). Read the relevant section before implementing a control. From the shell: unzip `word/document.xml` and strip tags. The images in the docx (`word/media/image1-3.png`) are the visual targets for the VU, Peak and RMS meters. `docs/very-basic-galley-concept.jpg` only sketches the gallery layout; its meter scales are wrong.
+Audio-Centric-Controls is an MIT-licensed library of reusable, realistic, DPI-scalable vintage audio controls (analog VU/peak/RMS meters, LED bar meters, rotary knobs, console faders (console, vintage long-throw and miniature styles), pan knobs, illuminated switches, waveform display, oscilloscope, FFT spectrum analyzer, frequency-response graph with editable EQ bands, stereo correlation meter, and vintage parts: tuning dial, bandspread dial, jewel lamp, chicken-head knob style). WPF is the first renderer. The design spec is `docs/Audio-Centric-Controls-Public.docx` (per-control formulas, display defaults, API properties, verification lists). Read the relevant section before implementing a control. From the shell: unzip `word/document.xml` and strip tags. The images in the docx (`word/media/image1-3.png`) are the visual targets for the VU, Peak and RMS meters. `docs/very-basic-galley-concept.jpg` only sketches the gallery layout; its meter scales are wrong.
 
 ## Build and test
 
@@ -59,6 +59,10 @@ Packaging: `dotnet pack Audio-Centric-Controls.sln -c Release --no-build` writes
 ### Gallery rule
 
 Add every new control to the gallery as soon as it works. Register a page in `MainWindow.xaml.cs` (`_pages`), or add it to an existing page in `Views/`, and feed it from `Simulation/`.
+
+## Version history
+
+- 0.2.0: `KnobStyle.Marconi`, `PanKnob`, and `ConsoleFader.FaderStyle` (`LongThrow`, `Miniature`) with `ScaleColor` and `CapColor`. They appear in the gallery's "Vintage channel strip" section, on the Inputs page. Loki's console strips and track headers use them.
 
 ## Roadmap status
 

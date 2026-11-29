@@ -10,6 +10,21 @@ using AudioCentric.Controls.Wpf.Rendering;
 
 namespace AudioCentric.Controls.Wpf.Controls;
 
+/// <summary>Artwork of a <see cref="ConsoleFader"/>. The value, taper and interaction are the same for every style.</summary>
+public enum FaderStyle
+{
+    /// <summary>Self-contained black fader panel with a ridged black cap and a luminous line (the original look).</summary>
+    Console,
+    /// <summary>
+    /// Vintage long-throw channel fader in the style of the Penny &amp; Giles faders on 1970s consoles: a narrow slot on the
+    /// host's own faceplate (no panel of its own), an engraved dB scale in <see cref="ConsoleFader.ScaleColor"/> and a
+    /// moulded cap in <see cref="ConsoleFader.CapColor"/> with a single line across it.
+    /// </summary>
+    LongThrow,
+    /// <summary>Short-throw miniature fader for compact places such as a track header: slot, ticks (no figures) and a small cap.</summary>
+    Miniature,
+}
+
 /// <summary>
 /// Mixing-console channel fader. It publishes a target gain in dB (<see cref="ValueDb"/>, two-way) through a
 /// <see cref="FaderTaper"/>. The bottom of travel is −∞ (off). Mute is a separate state.
@@ -22,12 +37,14 @@ public class ConsoleFader : FrameworkElement
     // The across axis sets the scale; the length follows the control's aspect ratio, so a fader can be any length.
     private const double Wid = 260;
     private const double MinLen = 400;
-    private const double TravelInset = 95;
     private double _len = 1000;
+    private double TravelInset => FaderStyle switch { FaderStyle.LongThrow => 80, FaderStyle.Miniature => 72, _ => 95 };
     private double TravelLow => TravelInset;
     private double TravelHigh => _len - TravelInset;
-    private const double SlotCenter = 150;
-    private const double CapLength = 118, CapAcross0 = 86, CapAcross1 = 214;
+    private double SlotCenter => FaderStyle switch { FaderStyle.LongThrow => 168, _ => 150 };
+    private double CapLength => FaderStyle switch { FaderStyle.LongThrow => 96, FaderStyle.Miniature => 124, _ => 118 };
+    private double CapAcross0 => FaderStyle switch { FaderStyle.LongThrow => 112, FaderStyle.Miniature => 52, _ => 86 };
+    private double CapAcross1 => FaderStyle switch { FaderStyle.LongThrow => 224, FaderStyle.Miniature => 248, _ => 214 };
 
     private readonly VisualCollection _children;
     private readonly ContainerVisual _root = new();
@@ -84,6 +101,22 @@ public class ConsoleFader : FrameworkElement
     public bool IsReadOnly { get => (bool)GetValue(IsReadOnlyProperty); set => SetValue(IsReadOnlyProperty, value); }
     public static readonly DependencyProperty IsReadOnlyProperty = DependencyProperty.Register(
         nameof(IsReadOnly), typeof(bool), typeof(ConsoleFader), new FrameworkPropertyMetadata(false));
+
+    /// <summary>Artwork: <see cref="Controls.FaderStyle.Console"/> (default), <see cref="Controls.FaderStyle.LongThrow"/> or <see cref="Controls.FaderStyle.Miniature"/>.</summary>
+    public FaderStyle FaderStyle { get => (FaderStyle)GetValue(FaderStyleProperty); set => SetValue(FaderStyleProperty, value); }
+    public static readonly DependencyProperty FaderStyleProperty = DependencyProperty.Register(
+        nameof(FaderStyle), typeof(FaderStyle), typeof(ConsoleFader),
+        new FrameworkPropertyMetadata(FaderStyle.Console, FrameworkPropertyMetadataOptions.AffectsArrange, (d, _) => ((ConsoleFader)d).Redraw()));
+
+    /// <summary>Colour of the printed scale of the long-throw and miniature styles (ivory by default, for a coloured faceplate).</summary>
+    public Color ScaleColor { get => (Color)GetValue(ScaleColorProperty); set => SetValue(ScaleColorProperty, value); }
+    public static readonly DependencyProperty ScaleColorProperty = DependencyProperty.Register(
+        nameof(ScaleColor), typeof(Color), typeof(ConsoleFader), new FrameworkPropertyMetadata(Color.FromRgb(0xED, 0xE6, 0xD3), (d, _) => ((ConsoleFader)d).Redraw()));
+
+    /// <summary>Cap colour of the long-throw and miniature styles (dark grey moulding by default).</summary>
+    public Color CapColor { get => (Color)GetValue(CapColorProperty); set => SetValue(CapColorProperty, value); }
+    public static readonly DependencyProperty CapColorProperty = DependencyProperty.Register(
+        nameof(CapColor), typeof(Color), typeof(ConsoleFader), new FrameworkPropertyMetadata(Color.FromRgb(0x3A, 0x3E, 0x43), (d, _) => ((ConsoleFader)d).DrawCap()));
 
     public Color IndicatorColor { get => (Color)GetValue(IndicatorColorProperty); set => SetValue(IndicatorColorProperty, value); }
     public static readonly DependencyProperty IndicatorColorProperty = DependencyProperty.Register(
@@ -185,6 +218,11 @@ public class ConsoleFader : FrameworkElement
 
     private void DrawStatic()
     {
+        switch (FaderStyle)
+        {
+            case FaderStyle.LongThrow: DrawLongThrowStatic(); return;
+            case FaderStyle.Miniature: DrawMiniatureStatic(); return;
+        }
         var taper = Taper;
         var ppd = 1.0;
         using var dc = _static.RenderOpen();
@@ -226,6 +264,11 @@ public class ConsoleFader : FrameworkElement
 
     private void DrawCap()
     {
+        if (FaderStyle != FaderStyle.Console)
+        {
+            DrawMouldedCap();
+            return;
+        }
         using var dc = _cap.RenderOpen();
         double half = CapLength / 2;
         // The cap is drawn centred at along = 0 and moved by _capOffset.
@@ -269,6 +312,117 @@ public class ConsoleFader : FrameworkElement
             var fr = rect;
             fr.Inflate(8, 8);
             dc.DrawRoundedRectangle(null, focus, fr, 16, 16);
+        }
+        PlaceCap();
+    }
+
+    // ---------------------------------------------------------------- vintage styles
+
+    /// <summary>Long-throw: a narrow slot in the host's faceplate, an engraved scale on the left and ticks on the right.</summary>
+    private void DrawLongThrowStatic()
+    {
+        var taper = Taper;
+        using var dc = _static.RenderOpen();
+        DrawSlot(dc, 9);
+
+        var ink = VintageArt.Frozen(ScaleColor);
+        var dim = VintageArt.Frozen(VintageArt.WithAlpha(ScaleColor, 0.72));
+        foreach (var (db, label) in Marks)
+        {
+            double along = AlongFor(taper.ToPosition(db));
+            bool unity = db == 0;
+            var pen = VintageArt.FrozenPen(unity ? ink : dim, unity ? 6 : 3.5);
+            dc.DrawLine(pen, P(along, unity ? 92 : 104), P(along, 140));
+            dc.DrawLine(pen, P(along, 196), P(along, unity ? 246 : 232));
+            var ft = VintageArt.Text(label, unity ? 44 : 38, unity ? ink : dim, unity ? FontWeights.Bold : FontWeights.SemiBold, 1.0);
+            VintageArt.DrawCenteredText(dc, ft, P(along, 48));
+        }
+        var minor = VintageArt.FrozenPen(dim, 2.2);
+        for (double db = -7.5; db <= 7.5; db += 5)
+        {
+            double along = AlongFor(taper.ToPosition(db));
+            dc.DrawLine(minor, P(along, 120), P(along, 140));
+            dc.DrawLine(minor, P(along, 196), P(along, 216));
+        }
+    }
+
+    /// <summary>Miniature: a slot with ticks above it (unity longer and brighter); figures would be too small to read.</summary>
+    private void DrawMiniatureStatic()
+    {
+        var taper = Taper;
+        using var dc = _static.RenderOpen();
+        DrawSlot(dc, 12);
+        var ink = VintageArt.Frozen(ScaleColor);
+        var dim = VintageArt.Frozen(VintageArt.WithAlpha(ScaleColor, 0.6));
+        foreach (var (db, _) in Marks)
+        {
+            double along = AlongFor(taper.ToPosition(db));
+            bool unity = db == 0;
+            dc.DrawLine(VintageArt.FrozenPen(unity ? ink : dim, unity ? 14 : 9), P(along, unity ? 2 : 22), P(along, 70));
+        }
+    }
+
+    /// <summary>A slot cut through the faceplate: black, with a lit lower edge.</summary>
+    private void DrawSlot(DrawingContext dc, double halfWidth)
+    {
+        var slot = R(TravelLow - 30, TravelHigh + 30, SlotCenter - halfWidth, SlotCenter + halfWidth);
+        dc.DrawRoundedRectangle(VintageArt.Frozen(Color.FromRgb(0x05, 0x05, 0x06)), VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(150, 0, 0, 0)), 3),
+                                slot, halfWidth, halfWidth);
+        var lit = R(TravelLow - 30, TravelHigh + 30, SlotCenter + halfWidth, SlotCenter + halfWidth + 2.5);
+        dc.DrawRectangle(VintageArt.Frozen(Color.FromArgb(70, 255, 255, 255)), null, lit);
+    }
+
+    /// <summary>
+    /// Moulded cap of the long-throw and miniature styles: a dished top (light at both lips, darker in the middle) with
+    /// a single line across it. The line turns red while muted.
+    /// </summary>
+    private void DrawMouldedCap()
+    {
+        using var dc = _cap.RenderOpen();
+        double half = CapLength / 2;
+        var c = CapColor;
+        var rect = R(-half, half, CapAcross0, CapAcross1);
+        double radius = FaderStyle == FaderStyle.Miniature ? 10 : 12;
+
+        var shadowRect = rect;
+        shadowRect.Offset(7, 12);
+        dc.DrawRoundedRectangle(VintageArt.Frozen(Color.FromArgb(130, 0, 0, 0)), null, shadowRect, radius, radius);
+
+        // Along the travel axis: lit far lip, dished middle, lit near lip.
+        var along = new LinearGradientBrush(new GradientStopCollection
+        {
+            new(VintageArt.Blend(c, Colors.White, 0.42), 0.0),
+            new(VintageArt.Blend(c, Colors.White, 0.12), 0.14),
+            new(VintageArt.Blend(c, Colors.Black, 0.35), 0.5),
+            new(VintageArt.Blend(c, Colors.White, 0.05), 0.82),
+            new(VintageArt.Blend(c, Colors.White, 0.30), 0.92),
+            new(VintageArt.Blend(c, Colors.Black, 0.55), 1.0),
+        }, Vertical ? new Point(0.5, 0) : new Point(1, 0.5), Vertical ? new Point(0.5, 1) : new Point(0, 0.5));
+        along.Freeze();
+        dc.DrawRoundedRectangle(along, VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.Blend(c, Colors.Black, 0.8)), 2.5), rect, radius, radius);
+        // Across: the left flank catches the light.
+        var across = new LinearGradientBrush(new GradientStopCollection
+        {
+            new(Color.FromArgb(60, 255, 255, 255), 0.0), new(Color.FromArgb(0, 255, 255, 255), 0.3),
+            new(Color.FromArgb(0, 0, 0, 0), 0.7), new(Color.FromArgb(90, 0, 0, 0), 1.0),
+        }, Vertical ? new Point(0, 0.5) : new Point(0.5, 0), Vertical ? new Point(1, 0.5) : new Point(0.5, 1));
+        across.Freeze();
+        dc.DrawRoundedRectangle(across, null, rect, radius, radius);
+        dc.DrawRoundedRectangle(VintageArt.GrainBrush(1.0, 0.3), null, rect, radius, radius);
+
+        var line = IsMuted ? Color.FromRgb(0xFF, 0x3A, 0x26) : IndicatorColor;
+        double inset = FaderStyle == FaderStyle.Miniature ? 10 : 9;
+        dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(150, 0, 0, 0)), 8, PenLineCap.Flat), P(0, CapAcross0 + inset), P(0, CapAcross1 - inset));
+        dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(line), FaderStyle == FaderStyle.Miniature ? 7 : 5, PenLineCap.Flat),
+                    P(0, CapAcross0 + inset), P(0, CapAcross1 - inset));
+
+        if (IsKeyboardFocused)
+        {
+            var focus = new Pen(VintageArt.Frozen(VintageArt.WithAlpha(line, 0.8)), 3) { DashStyle = DashStyles.Dash };
+            focus.Freeze();
+            var fr = rect;
+            fr.Inflate(8, 8);
+            dc.DrawRoundedRectangle(null, focus, fr, radius + 4, radius + 4);
         }
         PlaceCap();
     }

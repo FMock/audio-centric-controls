@@ -3,7 +3,7 @@
 Every control is in the `acc` namespace (`xmlns:acc="https://github.com/FMock/audio-centric-controls"`). This page lists the properties that matter for each control; IntelliSense and the XML docs in the package cover the rest. Defaults are in brackets.
 
 - [AnalogMeter](#analogmeter) · [LedBarMeter](#ledbarmeter) · [CorrelationMeter](#correlationmeter)
-- [RotaryKnob](#rotaryknob) · [ConsoleFader](#consolefader) · [IlluminatedToggle](#illuminatedtoggle)
+- [RotaryKnob](#rotaryknob) · [PanKnob](#panknob) · [ConsoleFader](#consolefader) · [IlluminatedToggle](#illuminatedtoggle)
 - Vintage: [TuningDial](#tuningdial) · [BandspreadDial](#bandspreaddial) · [JewelLamp](#jewellamp) · [chicken-head knobs](#rotaryknob)
 - [WaveformDisplay](#waveformdisplay) · [Oscilloscope](#oscilloscope) · [SpectrumAnalyzer](#spectrumanalyzer) · [FrequencyResponseGraph](#frequencyresponsegraph)
 
@@ -88,8 +88,8 @@ Edgewise −1…+1 stereo phase correlation meter: green above 0, amber and red 
 | `Step` [0 = continuous], `Detent` [NaN] | Quantization and a sticky detent (0 dB, centre pan) |
 | `SweepAngle` [270], `TickCount` [11], `ShowValueArc` [true], `IndicatorColor` | Appearance |
 | `Unit` [""], `IsReadOnly` [false] | Used by the automation peer and readouts |
-| `KnobStyle` [Knurled] | `ChickenHead`: a glossy bakelite pointer knob with an inlay line, on a round skirt |
-| `KnobColor` [black bakelite] | Chicken-head body colour, e.g. brown `#FF3A2216` or ivory `#FFD8CCB0` (the inlay turns dark on light knobs) |
+| `KnobStyle` [Knurled] | `ChickenHead`: a glossy bakelite pointer knob with an inlay line, on a round skirt. `Marconi`: a small console knob (fluted skirt, coloured cap, ivory inlay line) as on classic Neve/Marconi channel strips |
+| `KnobColor` [black bakelite] | Chicken-head body colour, e.g. brown `#FF3A2216` or ivory `#FFD8CCB0` (the inlay turns dark on light knobs); the cap colour of a Marconi knob |
 | `ScaleLabels` [none] | Labels round the knob, spread evenly over the sweep; written as `"EXT,+INT,−INT,LINE"` in XAML. The knob shrinks to make room |
 | `ScaleColor` | Colour of the printed ticks and labels |
 
@@ -107,6 +107,18 @@ Input: vertical drag (Shift for fine), mouse wheel, arrow keys, PageUp/PageDown,
 
 A programmatic `Value` is shown as given. Only user input is snapped to `Step`, because the host's value is the truth.
 
+## PanKnob
+
+A `RotaryKnob` preset as a pan pot: `Minimum` −1 (hard left), `Maximum` +1 (hard right), `DefaultValue` and `Detent` 0
+(centre), `Step` 0.01, `KnobStyle` Marconi with a grey cap, `ShowValueArc` false and `ScaleLabels` L, C, R. Every
+`RotaryKnob` property still applies. The control only publishes the position; the host applies its pan law (for
+example −3 dB constant power for a mono source, balance for a stereo one). `PanKnob.FormatPosition(pan)` gives
+readout text: `C`, `L35`, `R100`.
+
+```xml
+<acc:PanKnob Width="56" Height="56" Value="{Binding Pan}" />
+```
+
 ## ConsoleFader
 
 | Property | Meaning |
@@ -115,9 +127,19 @@ A programmatic `Value` is shown as given. Only user input is snapped to `Step`, 
 | `IsMuted` [false] (two-way) | Mute |
 | `Taper` [`FaderTaper.Default`] | Position ↔ dB law (console-style anchors, unity mark, linear-amplitude ramp to −∞) |
 | `DefaultValueDb` [0], `Orientation` [Vertical], `IsReadOnly`, `IndicatorColor` | Behaviour and look |
+| `FaderStyle` [Console] | `Console`: the self-contained black fader panel. `LongThrow`: a vintage long-throw channel fader in the style of 1970s Penny & Giles faders. It has no panel of its own, so it sits on the host's faceplate, with an engraved dB scale, a moulded cap and a line that turns red when muted. `Miniature`: a short-throw fader for compact places such as track headers (ticks, no figures) |
+| `ScaleColor` [ivory], `CapColor` [dark grey] | Scale print and cap moulding colours of the `LongThrow` and `Miniature` styles |
+
+Every style uses the same taper, value and input handling.
 
 ```xml
 <acc:ConsoleFader Height="300" ValueDb="{Binding ChannelGainDb}" IsMuted="{Binding Muted}" />
+
+<!-- On a coloured channel faceplate -->
+<acc:ConsoleFader FaderStyle="LongThrow" Width="80" Height="300" IndicatorColor="White" ValueDb="{Binding ChannelGainDb}" />
+
+<!-- In a track header -->
+<acc:ConsoleFader FaderStyle="Miniature" Orientation="Horizontal" Width="160" Height="28" ValueDb="{Binding ChannelGainDb}" />
 ```
 
 ## IlluminatedToggle
