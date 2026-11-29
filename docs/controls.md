@@ -162,8 +162,11 @@ A `ToggleButton`, so `IsChecked`, `Command`, `Click` and keyboard support work a
 | `ActualState` [null] | The engine's **result**; the lamp follows it when set |
 | `Status` [Ready] | `Pending` (amber) or `Fault` (lamp off) |
 | `OnLabel` ["ON"], `OffLabel` [""], `LampColor`, `ShowPowerIcon` | Appearance |
+| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown) and `Folder`. Give an icon button an `AutomationProperties.Name` and a tooltip |
 
 ```xml
+<acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="40" Height="40" Glyph="{x:Static acc:ConsoleGlyphs.Load}"
+                       ToolTip="Load audio" AutomationProperties.Name="Load audio" Command="{Binding LoadCommand}" />
 <acc:IlluminatedToggle OnLabel="Bypass" LampColor="#FFFFB01E"
                        IsChecked="{Binding BypassRequested}" ActualState="{Binding BypassActual}" Status="{Binding BypassStatus}" />
 ```

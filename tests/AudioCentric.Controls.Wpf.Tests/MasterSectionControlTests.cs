@@ -89,3 +89,41 @@ public class MasterSectionControlTests
         });
     }
 }
+
+/// <summary>Icon-only switches: <see cref="IlluminatedToggle.Glyph"/> and the <see cref="ConsoleGlyphs"/> presets.</summary>
+public class GlyphSwitchTests
+{
+    [Fact]
+    public void PresetsFitTheDesignBox()
+    {
+        foreach (var g in new[] { ConsoleGlyphs.Load, ConsoleGlyphs.Export, ConsoleGlyphs.Tape, ConsoleGlyphs.Folder })
+        {
+            var b = g.Bounds;
+            Assert.True(g.IsFrozen);
+            Assert.InRange(b.Left, 0, ConsoleGlyphs.DesignSize);
+            Assert.InRange(b.Right, 0, ConsoleGlyphs.DesignSize);
+            Assert.InRange(b.Top, 0, ConsoleGlyphs.DesignSize);
+            Assert.InRange(b.Bottom, 0, ConsoleGlyphs.DesignSize);
+        }
+    }
+
+    [Fact]
+    public void GlyphButtonsRender()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Background = Brushes.DimGray };
+            row.Children.Add(new IlluminatedToggle { SwitchStyle = IlluminatedToggleStyle.SquareCap, Width = 48, Height = 48, Glyph = ConsoleGlyphs.Load });
+            row.Children.Add(new IlluminatedToggle { SwitchStyle = IlluminatedToggleStyle.SquareCap, Width = 48, Height = 48, Glyph = ConsoleGlyphs.Tape, IsChecked = true });
+            row.Children.Add(new IlluminatedToggle { Glyph = ConsoleGlyphs.Folder });
+            var bmp = RenderHelper.Render(row, new Size(200, 48), 144);
+            RenderHelper.MaybeSave(bmp, "glyph-switches-144");
+            Assert.True(RenderHelper.InkCoverage(bmp) > 0.3);
+
+            // Without a glyph the legend is drawn as before; a glyph button measures to a compact pill.
+            var push = new IlluminatedToggle { Glyph = ConsoleGlyphs.Load };
+            push.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Assert.Equal(64, push.DesiredSize.Width);
+        });
+    }
+}

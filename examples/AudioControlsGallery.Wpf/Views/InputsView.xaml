@@ -208,6 +208,22 @@
                             <acc:IlluminatedToggle x:Name="FaultSwitch" OnLabel="Ext. sync" Checked="OnFaultSwitchChanged" Unchecked="OnFaultSwitchChanged" />
                             <TextBlock Text="Host reports a fault" Style="{StaticResource Caption}" Margin="0,6,0,0" />
                         </StackPanel>
+                        <!-- Icon-only buttons: Glyph with the ConsoleGlyphs presets (name and tooltip stand in for the legend). -->
+                        <StackPanel Margin="0,0,20,14">
+                            <StackPanel Orientation="Horizontal">
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Load}" ToolTip="Load" AutomationProperties.Name="Load" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Tape}" ToolTip="Mix down to tape" AutomationProperties.Name="Mix down" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Export}" ToolTip="Export" AutomationProperties.Name="Export" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Folder}" ToolTip="Folder (latching)" AutomationProperties.Name="Folder" />
+                                <acc:IlluminatedToggle Mode="Momentary" LampColor="#FFE8C77A" Glyph="{x:Static acc:ConsoleGlyphs.Tape}"
+                                                       ToolTip="Mix down (push button)" AutomationProperties.Name="Mix down, push button" />
+                            </StackPanel>
+                            <TextBlock Text="Glyph · Load, Tape, Export, Folder" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                        </StackPanel>
                     </WrapPanel>
                 </StackPanel>
             </Border>
