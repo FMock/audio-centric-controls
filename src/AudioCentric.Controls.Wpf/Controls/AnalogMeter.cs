@@ -58,15 +58,21 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
     private readonly DrawingVisual _peakMarker = new();
     private readonly DrawingVisual _needleShadow = new();
     private readonly DrawingVisual _needle = new();
+    private readonly DrawingVisual _needle2Shadow = new();
+    private readonly DrawingVisual _needle2 = new();
     private readonly DrawingVisual _front = new();
     private readonly DrawingVisual _lamp = new();
 
     private readonly RotateTransform _needleRotation = new(0, Pivot.X, Pivot.Y);
     private readonly RotateTransform _shadowRotation = new(0, Pivot.X, Pivot.Y);
+    private readonly RotateTransform _needle2Rotation = new(0, Pivot.X, Pivot.Y);
+    private readonly RotateTransform _shadow2Rotation = new(0, Pivot.X, Pivot.Y);
     private readonly RotateTransform _peakRotation = new(0, Pivot.X, Pivot.Y);
     private readonly MatrixTransform _rootTransform = new();
 
     private readonly NeedleBallistics _ballistics = new();
+    private readonly NeedleBallistics _ballistics2 = new();
+    private readonly DecayFollower _release2 = new();
     private readonly OverloadLatch _latch = new();
     private readonly DecayFollower _release = new();
     private readonly PeakHoldTracker _hold = new();
@@ -90,11 +96,15 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
 
         _needleShadow.Transform = new TransformGroup { Children = { _shadowRotation, new TranslateTransform(8, 10) } };
         _needle.Transform = _needleRotation;
+        _needle2Shadow.Transform = new TransformGroup { Children = { _shadow2Rotation, new TranslateTransform(8, 10) } };
+        _needle2.Transform = _needle2Rotation;
         _peakMarker.Transform = _peakRotation;
         DrawPeakMarker();
         _faceClip.Clip = new EllipseGeometry(Center, FaceRadius, FaceRadius);
         _faceClip.Children.Add(_peakMarker);
+        _faceClip.Children.Add(_needle2Shadow);
         _faceClip.Children.Add(_needleShadow);
+        _faceClip.Children.Add(_needle2);
         _faceClip.Children.Add(_needle);
 
         _root.Children.Add(_static);
@@ -111,6 +121,30 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
     }
 
     #region Dependency properties
+
+    /// <summary>
+    /// Second reading for a twin-needle (stereo) meter, in the same units as <see cref="Value"/>; NaN (the default)
+    /// hides the second needle. A twin-needle meter shows both channels of a stereo signal on one dial, as on the
+    /// twin PPMs of broadcast and mastering consoles: by convention <see cref="NeedleColor"/> (red) is the left channel
+    /// and <see cref="Needle2Color"/> (green) the right. −∞ is silence.
+    /// </summary>
+    public double Value2 { get => (double)GetValue(Value2Property); set => SetValue(Value2Property, value); }
+    public static readonly DependencyProperty Value2Property = DependencyProperty.Register(
+        nameof(Value2), typeof(double), typeof(AnalogMeter), new FrameworkPropertyMetadata(double.NaN, OnValueChanged));
+
+    /// <summary>Colour of the second needle (default green).</summary>
+    public Color Needle2Color { get => (Color)GetValue(Needle2ColorProperty); set => SetValue(Needle2ColorProperty, value); }
+    public static readonly DependencyProperty Needle2ColorProperty = DependencyProperty.Register(
+        nameof(Needle2Color), typeof(Color), typeof(AnalogMeter),
+        new FrameworkPropertyMetadata(Color.FromRgb(0x1E, 0xA0, 0x3C), (d, _) => ((AnalogMeter)d).DrawNeedle()));
+
+    /// <summary>Overload of the second channel; the single lamp lights for either channel.</summary>
+    public bool IsOverloaded2 { get => (bool)GetValue(IsOverloaded2Property); set => SetValue(IsOverloaded2Property, value); }
+    public static readonly DependencyProperty IsOverloaded2Property = DependencyProperty.Register(
+        nameof(IsOverloaded2), typeof(bool), typeof(AnalogMeter), new FrameworkPropertyMetadata(false, OnOverloadInputChanged));
+
+    /// <summary>True when the second needle is shown (<see cref="Value2"/> is not NaN).</summary>
+    public bool IsTwinNeedle => !double.IsNaN(Value2);
 
     /// <summary>The reading in the scale's units (VU or dBFS). -∞ is silence.</summary>
     public double Value { get => (double)GetValue(ValueProperty); set => SetValue(ValueProperty, value); }
@@ -234,6 +268,9 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
     /// <summary>Current needle angle in degrees (0 = vertical), for tests and diagnostics.</summary>
     public double NeedleAngle => _needleRotation.Angle;
 
+    /// <summary>Current angle of the second needle in degrees, for tests and diagnostics.</summary>
+    public double Needle2Angle => _needle2Rotation.Angle;
+
     /// <summary>Turns the overload lamp off (the engineer pressed reset).</summary>
     public void ResetOverload()
     {
@@ -283,15 +320,41 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
             _shadowRotation.Angle = angle;
         }
 
-        bool lit = _latch.Update(IsOverloaded, elapsedSeconds);
+        double reading2 = double.NegativeInfinity;
+        if (IsTwinNeedle)
+        {
+            reading2 = CurrentReading2();
+            double shown2 = reading2;
+            if (release > 0)
+            {
+                _release2.ReleaseDbPerSecond = release;
+                shown2 = _release2.Update(reading2, elapsedSeconds);
+            }
+            else
+            {
+                _release2.Reset(reading2);
+            }
+            _ballistics2.Target = double.IsNaN(shown2) ? 0 : scale.ToNormalized(shown2);
+            double angle2 = Arc.StartAngle + _ballistics2.Update(elapsedSeconds) * Arc.Sweep;
+            if (Math.Abs(angle2 - _needle2Rotation.Angle) > 1e-4)
+            {
+                _needle2Rotation.Angle = angle2;
+                _shadow2Rotation.Angle = angle2;
+            }
+        }
+
+        bool lit = _latch.Update(IsOverloaded || IsOverloaded2, elapsedSeconds);
         if (lit != IsOverloadLit) SetValue(IsOverloadLitPropertyKey, lit);
 
         if (IsPeakHoldEnabled && double.IsNaN(PeakHoldValue))
         {
-            _hold.Update(reading, elapsedSeconds);
+            // A twin meter holds the higher of the two channels.
+            _hold.Update(Math.Max(reading, reading2), elapsedSeconds);
             PlacePeakMarker(_hold.Value);
         }
     }
+
+    private double CurrentReading2() => !IsValueValid || double.IsNaN(Value2) ? double.NegativeInfinity : Value2;
 
     private static double AutoRelease(ScaleDefinition scale) =>
         scale.Unit is MeasurementUnit.DbFs or MeasurementUnit.DbTp && scale.Title.StartsWith("PEAK", StringComparison.OrdinalIgnoreCase) ? 20.0 : 0.0;
@@ -307,11 +370,27 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
         double angle = Arc.AngleFor(_ballistics.Position);
         _needleRotation.Angle = angle;
         _shadowRotation.Angle = angle;
+
+        bool twin = IsTwinNeedle;
+        _needle2.Opacity = twin ? 1 : 0;
+        _needle2Shadow.Opacity = twin ? 1 : 0;
+        _ballistics2.Reset(EffectiveScale.ToNormalized(CurrentReading2()));
+        _release2.Reset(CurrentReading2());
+        double angle2 = Arc.AngleFor(_ballistics2.Position);
+        _needle2Rotation.Angle = angle2;
+        _shadow2Rotation.Angle = angle2;
     }
 
     private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         var m = (AnalogMeter)d;
+        if (e.Property == Value2Property)
+        {
+            // Show or hide the second needle as soon as a twin reading appears or goes away.
+            bool twin = !double.IsNaN((double)e.NewValue);
+            m._needle2.Opacity = twin ? 1 : 0;
+            m._needle2Shadow.Opacity = twin ? 1 : 0;
+        }
         if (!m._registered) m.UpdateNeedleImmediately();
     }
 
@@ -321,7 +400,7 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
         var m = (AnalogMeter)d;
         if ((bool)e.NewValue || !m._registered)
         {
-            bool lit = m._latch.Update((bool)e.NewValue, 0);
+            bool lit = m._latch.Update(m.IsOverloaded || m.IsOverloaded2, 0);
             if (lit != m.IsOverloadLit) m.SetValue(IsOverloadLitPropertyKey, lit);
         }
     }
@@ -751,7 +830,12 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
 
     private void DrawNeedle()
     {
-        var color = NeedleColor;
+        DrawNeedle(_needle, _needleShadow, NeedleColor);
+        DrawNeedle(_needle2, _needle2Shadow, Needle2Color);
+    }
+
+    private void DrawNeedle(DrawingVisual needleVisual, DrawingVisual shadowVisual, Color color)
+    {
         double tip = ArcRadius + 20;
         var needle = new StreamGeometry();
         using (var ctx = needle.Open())
@@ -773,11 +857,11 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
         }, new Point(0, 0.5), new Point(1, 0.5));
         body.Freeze();
 
-        using (var dc = _needle.RenderOpen())
+        using (var dc = needleVisual.RenderOpen())
         {
             dc.DrawGeometry(body, VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(VintageArt.Blend(color, Colors.Black, 0.6), 0.6)), 0.8), needle);
         }
-        using (var dc = _needleShadow.RenderOpen())
+        using (var dc = shadowVisual.RenderOpen())
         {
             dc.DrawGeometry(VintageArt.Frozen(Color.FromArgb(60, 0, 20, 0)), null, needle);
         }

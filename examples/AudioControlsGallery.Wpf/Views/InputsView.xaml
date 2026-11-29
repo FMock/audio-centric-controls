@@ -91,13 +91,13 @@
                 <StackPanel>
                     <TextBlock Text="Vintage channel strip" Style="{StaticResource SectionTitle}" />
                     <TextBlock Style="{StaticResource Note}" Margin="0,0,0,14" TextWrapping="Wrap"
-                               Text="FaderStyle=LongThrow: a Penny &amp; Giles-style long-throw fader printed on the host's own faceplate (engraved dB scale, moulded cap, line turns red when muted). FaderStyle=Miniature: a short-throw fader for track headers. PanKnob: a Marconi-style knob from L to R with a centre detent; KnobStyle=Marconi on any RotaryKnob." />
+                               Text="FaderStyle=LongThrow: a 1970s-style long-throw studio fader (conductive-plastic, about 100 mm of travel, as on British consoles of the era) printed on the host's own faceplate (engraved dB scale, moulded cap, line turns red when muted). FaderStyle=Miniature: a short-throw fader for track headers. PanKnob: a fluted console knob from L to R with a centre detent; KnobStyle=Fluted on any RotaryKnob." />
                     <Border Background="#FF5B6977" BorderBrush="#FF2A323A" BorderThickness="1" CornerRadius="3" Padding="18,14" HorizontalAlignment="Left">
                         <StackPanel Orientation="Horizontal">
                             <StackPanel Margin="0,0,26,0">
-                                <acc:RotaryKnob KnobStyle="Marconi" KnobColor="#FF8E2A22" Width="78" Height="78" Minimum="-24" Maximum="24" Detent="0"
+                                <acc:RotaryKnob KnobStyle="Fluted" KnobColor="#FF8E2A22" Width="78" Height="78" Minimum="-24" Maximum="24" Detent="0"
                                                 Step="0.5" ShowValueArc="False" TickCount="9" ScaleColor="#FFEDE6D3" Value="{Binding InputTrimDb}" />
-                                <TextBlock Text="TRIM · Marconi" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
+                                <TextBlock Text="TRIM" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
                                 <acc:PanKnob x:Name="VintagePan" Width="78" Height="78" Margin="0,18,0,0" />
                                 <TextBlock Text="PAN" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
                                 <TextBlock Text="{Binding Value, ElementName=VintagePan, Converter={StaticResource LevelText}, ConverterParameter=pan}"
@@ -115,6 +115,45 @@
                                 <acc:ConsoleFader x:Name="MiniFader" FaderStyle="Miniature" Orientation="Horizontal" Height="30" ValueDb="-6"
                                                   IndicatorColor="White" Margin="0,6,0,0" />
                                 <TextBlock Text="{Binding ValueDb, ElementName=MiniFader, Converter={StaticResource LevelText}, ConverterParameter=dB}"
+                                           Style="{StaticResource Readout}" FontSize="13" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <!-- Master section -->
+            <Border Style="{StaticResource ConsolePanel}">
+                <StackPanel>
+                    <TextBlock Text="Master section" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,0,0,14" TextWrapping="Wrap"
+                               Text="Parts for a stereo master. Meters: a twin-needle AnalogMeter (Value + Value2: red = left, green = right, one lamp for either channel; the demo signal is equally loud in both channels, so turn BALANCE to see both needles), a pair of meters, or a stereo LedBarMeter. Faders: FaderStyle=StereoMaster (two slots ganged under one wide cap) or a LongThrow fader with a red CapColor." />
+                    <Border Background="#FF3A3D41" BorderBrush="#FF1E2124" BorderThickness="1" CornerRadius="3" Padding="18,14" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <StackPanel Margin="0,0,26,0" VerticalAlignment="Center">
+                                <acc:AnalogMeter Width="230" Height="230" MeterType="Peak" IsPeakHoldEnabled="True" FaceColor="#FFE8E0C4"
+                                                 Value="{Binding MasterPeakLeft}" Value2="{Binding MasterPeakRight}"
+                                                 IsOverloaded="{Binding MasterOverloadLeft}" IsOverloaded2="{Binding MasterOverloadRight}" />
+                                <TextBlock Text="TWIN NEEDLE · L red, R green" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,26,0" VerticalAlignment="Center">
+                                <acc:PanKnob Width="78" Height="78" Value="{Binding MasterBalance, Mode=TwoWay}" ToolTip="Balance (double-click for centre)" />
+                                <TextBlock Text="BALANCE" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding MasterBalanceText}" Style="{StaticResource Readout}" FontSize="13" />
+                                <TextBlock Text="Turn to split&#x0a;the needles" Style="{StaticResource Caption}" Foreground="#FFB8B0A0"
+                                           TextAlignment="Center" Margin="0,8,0,0" />
+                            </StackPanel>
+                            <StackPanel Margin="0,0,26,0">
+                                <acc:ConsoleFader FaderStyle="StereoMaster" Width="110" Height="300" CapColor="#FF9A221A" IndicatorColor="White"
+                                                  ValueDb="{Binding MasterFaderDb, Mode=TwoWay}" />
+                                <TextBlock Text="STEREO MASTER" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding MasterFaderText}" Style="{StaticResource Readout}" FontSize="13" />
+                            </StackPanel>
+                            <StackPanel>
+                                <acc:ConsoleFader x:Name="RedMaster" FaderStyle="LongThrow" Width="80" Height="300" CapColor="#FF9A221A"
+                                                  IndicatorColor="White" ValueDb="-3" />
+                                <TextBlock Text="LONG-THROW · red cap" Style="{StaticResource Caption}" Foreground="#FFEDE6D3" Margin="0,4,0,0" />
+                                <TextBlock Text="{Binding ValueDb, ElementName=RedMaster, Converter={StaticResource LevelText}, ConverterParameter=dB}"
                                            Style="{StaticResource Readout}" FontSize="13" />
                             </StackPanel>
                         </StackPanel>

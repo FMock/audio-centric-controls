@@ -16,13 +16,20 @@ public enum FaderStyle
     /// <summary>Self-contained black fader panel with a ridged black cap and a luminous line (the original look).</summary>
     Console,
     /// <summary>
-    /// Vintage long-throw channel fader in the style of the Penny &amp; Giles faders on 1970s consoles: a narrow slot on the
+    /// Vintage long-throw channel fader, modelled on the conductive-plastic slide faders (about 100 mm of travel) common
+    /// on British studio consoles of the 1970s: a narrow slot on the
     /// host's own faceplate (no panel of its own), an engraved dB scale in <see cref="ConsoleFader.ScaleColor"/> and a
     /// moulded cap in <see cref="ConsoleFader.CapColor"/> with a single line across it.
     /// </summary>
     LongThrow,
     /// <summary>Short-throw miniature fader for compact places such as a track header: slot, ticks (no figures) and a small cap.</summary>
     Miniature,
+    /// <summary>
+    /// Ganged stereo master fader: two parallel slots (left and right) under one wide bridging cap, with the engraved
+    /// dB scale beside them, as on a console's master section. Like <see cref="LongThrow"/> it sits on the host's
+    /// faceplate; a red <see cref="ConsoleFader.CapColor"/> marks it as the master by convention.
+    /// </summary>
+    StereoMaster,
 }
 
 /// <summary>
@@ -38,13 +45,16 @@ public class ConsoleFader : FrameworkElement
     private const double Wid = 260;
     private const double MinLen = 400;
     private double _len = 1000;
-    private double TravelInset => FaderStyle switch { FaderStyle.LongThrow => 80, FaderStyle.Miniature => 72, _ => 95 };
+    private double TravelInset => FaderStyle switch { FaderStyle.LongThrow or FaderStyle.StereoMaster => 80, FaderStyle.Miniature => 72, _ => 95 };
     private double TravelLow => TravelInset;
     private double TravelHigh => _len - TravelInset;
     private double SlotCenter => FaderStyle switch { FaderStyle.LongThrow => 168, _ => 150 };
-    private double CapLength => FaderStyle switch { FaderStyle.LongThrow => 96, FaderStyle.Miniature => 124, _ => 118 };
-    private double CapAcross0 => FaderStyle switch { FaderStyle.LongThrow => 112, FaderStyle.Miniature => 52, _ => 86 };
-    private double CapAcross1 => FaderStyle switch { FaderStyle.LongThrow => 224, FaderStyle.Miniature => 248, _ => 214 };
+    private double CapLength => FaderStyle switch { FaderStyle.LongThrow or FaderStyle.StereoMaster => 96, FaderStyle.Miniature => 124, _ => 118 };
+    private double CapAcross0 => FaderStyle switch { FaderStyle.LongThrow => 112, FaderStyle.StereoMaster => 124, FaderStyle.Miniature => 52, _ => 86 };
+    private double CapAcross1 => FaderStyle switch { FaderStyle.LongThrow => 224, FaderStyle.StereoMaster => 256, FaderStyle.Miniature => 248, _ => 214 };
+
+    // Slots of the stereo master style (left and right channel).
+    private const double StereoSlotLeft = 158, StereoSlotRight = 222;
 
     private readonly VisualCollection _children;
     private readonly ContainerVisual _root = new();
@@ -102,7 +112,10 @@ public class ConsoleFader : FrameworkElement
     public static readonly DependencyProperty IsReadOnlyProperty = DependencyProperty.Register(
         nameof(IsReadOnly), typeof(bool), typeof(ConsoleFader), new FrameworkPropertyMetadata(false));
 
-    /// <summary>Artwork: <see cref="Controls.FaderStyle.Console"/> (default), <see cref="Controls.FaderStyle.LongThrow"/> or <see cref="Controls.FaderStyle.Miniature"/>.</summary>
+    /// <summary>
+    /// Artwork: <see cref="Controls.FaderStyle.Console"/> (default), <see cref="Controls.FaderStyle.LongThrow"/>,
+    /// <see cref="Controls.FaderStyle.Miniature"/> or <see cref="Controls.FaderStyle.StereoMaster"/>.
+    /// </summary>
     public FaderStyle FaderStyle { get => (FaderStyle)GetValue(FaderStyleProperty); set => SetValue(FaderStyleProperty, value); }
     public static readonly DependencyProperty FaderStyleProperty = DependencyProperty.Register(
         nameof(FaderStyle), typeof(FaderStyle), typeof(ConsoleFader),
@@ -222,6 +235,7 @@ public class ConsoleFader : FrameworkElement
         {
             case FaderStyle.LongThrow: DrawLongThrowStatic(); return;
             case FaderStyle.Miniature: DrawMiniatureStatic(); return;
+            case FaderStyle.StereoMaster: DrawStereoMasterStatic(); return;
         }
         var taper = Taper;
         var ppd = 1.0;
@@ -362,19 +376,53 @@ public class ConsoleFader : FrameworkElement
         }
     }
 
-    /// <summary>A slot cut through the faceplate: black, with a lit lower edge.</summary>
-    private void DrawSlot(DrawingContext dc, double halfWidth)
+    /// <summary>Stereo master: an engraved scale on the left of two slots (left and right channel) ganged under one cap.</summary>
+    private void DrawStereoMasterStatic()
     {
-        var slot = R(TravelLow - 30, TravelHigh + 30, SlotCenter - halfWidth, SlotCenter + halfWidth);
+        var taper = Taper;
+        using var dc = _static.RenderOpen();
+        DrawSlot(dc, StereoSlotLeft, 8);
+        DrawSlot(dc, StereoSlotRight, 8);
+
+        var ink = VintageArt.Frozen(ScaleColor);
+        var dim = VintageArt.Frozen(VintageArt.WithAlpha(ScaleColor, 0.72));
+        foreach (var (db, label) in Marks)
+        {
+            double along = AlongFor(taper.ToPosition(db));
+            bool unity = db == 0;
+            var pen = VintageArt.FrozenPen(unity ? ink : dim, unity ? 6 : 3.5);
+            dc.DrawLine(pen, P(along, unity ? 92 : 104), P(along, 134));
+            var ft = VintageArt.Text(label, unity ? 44 : 38, unity ? ink : dim, unity ? FontWeights.Bold : FontWeights.SemiBold, 1.0);
+            VintageArt.DrawCenteredText(dc, ft, P(along, 48));
+        }
+        var minor = VintageArt.FrozenPen(dim, 2.2);
+        for (double db = -7.5; db <= 7.5; db += 5)
+        {
+            double along = AlongFor(taper.ToPosition(db));
+            dc.DrawLine(minor, P(along, 116), P(along, 134));
+        }
+        // L and R legends at the foot of the slots.
+        var legend = VintageArt.Text("L", 34, dim, FontWeights.SemiBold, 1.0);
+        VintageArt.DrawCenteredText(dc, legend, P(TravelLow - 58, StereoSlotLeft));
+        legend = VintageArt.Text("R", 34, dim, FontWeights.SemiBold, 1.0);
+        VintageArt.DrawCenteredText(dc, legend, P(TravelLow - 58, StereoSlotRight));
+    }
+
+    /// <summary>A slot cut through the faceplate at the style's slot position: black, with a lit lower edge.</summary>
+    private void DrawSlot(DrawingContext dc, double halfWidth) => DrawSlot(dc, SlotCenter, halfWidth);
+
+    private void DrawSlot(DrawingContext dc, double center, double halfWidth)
+    {
+        var slot = R(TravelLow - 30, TravelHigh + 30, center - halfWidth, center + halfWidth);
         dc.DrawRoundedRectangle(VintageArt.Frozen(Color.FromRgb(0x05, 0x05, 0x06)), VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(150, 0, 0, 0)), 3),
                                 slot, halfWidth, halfWidth);
-        var lit = R(TravelLow - 30, TravelHigh + 30, SlotCenter + halfWidth, SlotCenter + halfWidth + 2.5);
+        var lit = R(TravelLow - 30, TravelHigh + 30, center + halfWidth, center + halfWidth + 2.5);
         dc.DrawRectangle(VintageArt.Frozen(Color.FromArgb(70, 255, 255, 255)), null, lit);
     }
 
     /// <summary>
-    /// Moulded cap of the long-throw and miniature styles: a dished top (light at both lips, darker in the middle) with
-    /// a single line across it. The line turns red while muted.
+    /// Moulded cap of the long-throw, miniature and stereo master styles: a dished top (light at both lips, darker in
+    /// the middle) with a single line across it. The line turns red while muted. The stereo master's cap bridges both slots.
     /// </summary>
     private void DrawMouldedCap()
     {

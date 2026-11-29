@@ -5,7 +5,7 @@ using System.Windows.Media;
 namespace AudioCentric.Controls.Wpf.Controls;
 
 /// <summary>
-/// Pan pot: a small <see cref="KnobStyle.Marconi"/> console knob from hard left (−1) through centre (0) to hard right (+1),
+/// Pan pot: a small <see cref="KnobStyle.Fluted"/> console knob from hard left (−1) through centre (0) to hard right (+1),
 /// with a centre detent and L, C and R printed on the panel. It publishes the requested position in <see cref="RotaryKnob.Value"/>;
 /// the host applies its pan law (for example −3 dB constant power for a mono source, or balance for a stereo one).
 /// Double-click returns it to centre.
@@ -21,7 +21,7 @@ public class PanKnob : RotaryKnob
         DefaultValueProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(0.0));
         DetentProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(0.0));
         StepProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(0.01));
-        KnobStyleProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(KnobStyle.Marconi));
+        KnobStyleProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(KnobStyle.Fluted));
         KnobColorProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(Color.FromRgb(0x8A, 0x90, 0x96)));
         ShowValueArcProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(false));
         ScaleLabelsProperty.OverrideMetadata(typeof(PanKnob), new FrameworkPropertyMetadata(PanLabels));

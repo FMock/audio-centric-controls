@@ -23,9 +23,9 @@ public enum KnobStyle
     ChickenHead,
     /// <summary>
     /// Small round console knob with a fluted skirt, a coloured cap (<see cref="RotaryKnob.KnobColor"/>) and an ivory inlay
-    /// line, as on classic Neve/Marconi channel strips. Used by <see cref="PanKnob"/>.
+    /// line, as on classic British console channel strips. Used by <see cref="PanKnob"/>.
     /// </summary>
-    Marconi,
+    Fluted,
 }
 
 /// <summary>
@@ -154,12 +154,12 @@ public class RotaryKnob : FrameworkElement
     public static readonly DependencyProperty TickCountProperty = DependencyProperty.Register(
         nameof(TickCount), typeof(int), typeof(RotaryKnob), new FrameworkPropertyMetadata(11, OnAppearanceChanged));
 
-    /// <summary>Knob body: the console <see cref="Controls.KnobStyle.Knurled"/> cap, a vintage <see cref="Controls.KnobStyle.ChickenHead"/>, or a <see cref="Controls.KnobStyle.Marconi"/> console knob.</summary>
+    /// <summary>Knob body: the console <see cref="Controls.KnobStyle.Knurled"/> cap, a vintage <see cref="Controls.KnobStyle.ChickenHead"/>, or a <see cref="Controls.KnobStyle.Fluted"/> console knob.</summary>
     public KnobStyle KnobStyle { get => (KnobStyle)GetValue(KnobStyleProperty); set => SetValue(KnobStyleProperty, value); }
     public static readonly DependencyProperty KnobStyleProperty = DependencyProperty.Register(
         nameof(KnobStyle), typeof(KnobStyle), typeof(RotaryKnob), new FrameworkPropertyMetadata(KnobStyle.Knurled, OnAppearanceChanged));
 
-    /// <summary>Body colour of a chicken-head knob, or cap colour of a Marconi knob. Default black bakelite; try dark brown (#FF3A2216) or ivory.</summary>
+    /// <summary>Body colour of a chicken-head knob, or cap colour of a Fluted knob. Default black bakelite; try dark brown (#FF3A2216) or ivory.</summary>
     public Color KnobColor { get => (Color)GetValue(KnobColorProperty); set => SetValue(KnobColorProperty, value); }
     public static readonly DependencyProperty KnobColorProperty = DependencyProperty.Register(
         nameof(KnobColor), typeof(Color), typeof(RotaryKnob), new FrameworkPropertyMetadata(Color.FromRgb(0x1A, 0x18, 0x16), OnAppearanceChanged));
@@ -369,7 +369,7 @@ public class RotaryKnob : FrameworkElement
         using (var dc = _static.RenderOpen())
         {
             if (KnobStyle == KnobStyle.Knurled) DrawKnurled(dc);
-            else if (KnobStyle == KnobStyle.Marconi) DrawMarconi(dc);
+            else if (KnobStyle == KnobStyle.Fluted) DrawFluted(dc);
             else DrawSkirt(dc);
         }
         DrawChickenHead();
@@ -458,10 +458,10 @@ public class RotaryKnob : FrameworkElement
     }
 
     /// <summary>
-    /// Marconi-style console knob, lit from the top left: a dark moulded body with a fluted skirt and a coloured, slightly
+    /// Fluted console knob, lit from the top left: a dark moulded body with a fluted skirt and a coloured, slightly
     /// domed cap. It is round, so only the inlay line (in the index layer) turns.
     /// </summary>
-    private void DrawMarconi(DrawingContext dc)
+    private void DrawFluted(DrawingContext dc)
     {
         var cap = KnobColor;
         var body = Color.FromRgb(0x1C, 0x1D, 0x1F);
@@ -650,7 +650,7 @@ public class RotaryKnob : FrameworkElement
             dc.DrawLine(new Pen(inlay, 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, new Point(C.X, C.Y - 11), new Point(C.X, C.Y - 79));
             return;
         }
-        if (KnobStyle == KnobStyle.Marconi)
+        if (KnobStyle == KnobStyle.Fluted)
         {
             // Ivory inlay across the cap, continuing as a pointer notch on the skirt.
             var ivory = Color.FromRgb(0xEE, 0xE6, 0xCC);
