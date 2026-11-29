@@ -21,6 +21,11 @@ public enum KnobStyle
     Knurled,
     /// <summary>Glossy bakelite pointer knob with an ivory inlay line, as on vintage test equipment and radios.</summary>
     ChickenHead,
+    /// <summary>
+    /// Small round console knob with a fluted skirt, a coloured cap (<see cref="RotaryKnob.KnobColor"/>) and an ivory inlay
+    /// line, as on classic Neve/Marconi channel strips. Used by <see cref="PanKnob"/>.
+    /// </summary>
+    Marconi,
 }
 
 /// <summary>
@@ -149,12 +154,12 @@ public class RotaryKnob : FrameworkElement
     public static readonly DependencyProperty TickCountProperty = DependencyProperty.Register(
         nameof(TickCount), typeof(int), typeof(RotaryKnob), new FrameworkPropertyMetadata(11, OnAppearanceChanged));
 
-    /// <summary>Knob body: the console <see cref="Controls.KnobStyle.Knurled"/> cap or a vintage <see cref="Controls.KnobStyle.ChickenHead"/>.</summary>
+    /// <summary>Knob body: the console <see cref="Controls.KnobStyle.Knurled"/> cap, a vintage <see cref="Controls.KnobStyle.ChickenHead"/>, or a <see cref="Controls.KnobStyle.Marconi"/> console knob.</summary>
     public KnobStyle KnobStyle { get => (KnobStyle)GetValue(KnobStyleProperty); set => SetValue(KnobStyleProperty, value); }
     public static readonly DependencyProperty KnobStyleProperty = DependencyProperty.Register(
         nameof(KnobStyle), typeof(KnobStyle), typeof(RotaryKnob), new FrameworkPropertyMetadata(KnobStyle.Knurled, OnAppearanceChanged));
 
-    /// <summary>Body colour of a chicken-head knob. Default black bakelite; try dark brown (#FF3A2216) or ivory.</summary>
+    /// <summary>Body colour of a chicken-head knob, or cap colour of a Marconi knob. Default black bakelite; try dark brown (#FF3A2216) or ivory.</summary>
     public Color KnobColor { get => (Color)GetValue(KnobColorProperty); set => SetValue(KnobColorProperty, value); }
     public static readonly DependencyProperty KnobColorProperty = DependencyProperty.Register(
         nameof(KnobColor), typeof(Color), typeof(RotaryKnob), new FrameworkPropertyMetadata(Color.FromRgb(0x1A, 0x18, 0x16), OnAppearanceChanged));
@@ -364,6 +369,7 @@ public class RotaryKnob : FrameworkElement
         using (var dc = _static.RenderOpen())
         {
             if (KnobStyle == KnobStyle.Knurled) DrawKnurled(dc);
+            else if (KnobStyle == KnobStyle.Marconi) DrawMarconi(dc);
             else DrawSkirt(dc);
         }
         DrawChickenHead();
@@ -449,6 +455,60 @@ public class RotaryKnob : FrameworkElement
         dc.DrawEllipse(null, new Pen(chamfer, 2.2), C, 57, 57);
         // Satin grain
         dc.DrawEllipse(VintageArt.GrainBrush(2.0, 0.35), null, C, 58, 58);
+    }
+
+    /// <summary>
+    /// Marconi-style console knob, lit from the top left: a dark moulded body with a fluted skirt and a coloured, slightly
+    /// domed cap. It is round, so only the inlay line (in the index layer) turns.
+    /// </summary>
+    private void DrawMarconi(DrawingContext dc)
+    {
+        var cap = KnobColor;
+        var body = Color.FromRgb(0x1C, 0x1D, 0x1F);
+
+        var shadow = new RadialGradientBrush(new GradientStopCollection { new(Color.FromArgb(180, 0, 0, 0), 0.72), new(Color.FromArgb(0, 0, 0, 0), 1) });
+        shadow.Freeze();
+        dc.DrawEllipse(shadow, null, new Point(C.X + ShadowDx, C.Y + ShadowDy), 74, 74);
+
+        // Skirt: a wide flange with fine flutes round its edge.
+        var skirt = new LinearGradientBrush(new GradientStopCollection
+        {
+            new(VintageArt.Blend(body, Colors.White, 0.28), 0), new(body, 0.5), new(VintageArt.Blend(body, Colors.Black, 0.6), 1),
+        }, new Point(0.2, 0.1), new Point(0.8, 0.95));
+        skirt.Freeze();
+        dc.DrawEllipse(skirt, VintageArt.FrozenPen(VintageArt.Frozen(Colors.Black), 1.5), C, 68, 68);
+        var flute = VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(170, 0, 0, 0)), 2.2);
+        var fluteHi = VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(50, 255, 255, 255)), 1.2);
+        for (int i = 0; i < 40; i++)
+        {
+            double a = i * 9;
+            dc.DrawLine(flute, Polar(55, a), Polar(67, a));
+            dc.DrawLine(fluteHi, Polar(55, a + 2.5), Polar(67, a + 2.5));
+        }
+
+        // Body: a short cylinder stepping up to the cap.
+        var cylinder = new LinearGradientBrush(new GradientStopCollection
+        {
+            new(VintageArt.Blend(body, Colors.White, 0.22), 0), new(body, 0.55), new(VintageArt.Blend(body, Colors.Black, 0.7), 1),
+        }, new Point(0.15, 0.1), new Point(0.85, 0.95));
+        cylinder.Freeze();
+        dc.DrawEllipse(cylinder, VintageArt.FrozenPen(VintageArt.Frozen(Colors.Black), 1.5), C, 52, 52);
+
+        // Coloured cap, slightly domed.
+        var capBrush = new RadialGradientBrush(new GradientStopCollection
+        {
+            new(VintageArt.Blend(cap, Colors.White, 0.38), 0.0),
+            new(VintageArt.Blend(cap, Colors.White, 0.08), 0.45),
+            new(cap, 0.75),
+            new(VintageArt.Blend(cap, Colors.Black, 0.45), 1.0),
+        })
+        { GradientOrigin = new Point(0.35, 0.3), Center = new Point(0.45, 0.4), RadiusX = 0.72, RadiusY = 0.72 };
+        capBrush.Freeze();
+        dc.DrawEllipse(capBrush, VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.Blend(cap, Colors.Black, 0.75)), 1.6), C, 42, 42);
+        var rim = new LinearGradientBrush(Color.FromArgb(100, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), new Point(0.25, 0), new Point(0.6, 0.6));
+        rim.Freeze();
+        dc.DrawEllipse(null, new Pen(rim, 1.8), C, 40, 40);
+        dc.DrawEllipse(VintageArt.GrainBrush(2.0, 0.25), null, C, 41, 41);
     }
 
     /// <summary>The round moulded skirt under a chicken-head pointer, lit from the top left.</summary>
@@ -588,6 +648,16 @@ public class RotaryKnob : FrameworkElement
             var inlay = new LinearGradientBrush(VintageArt.WithAlpha(ivory, 0.55), ivory, new Point(0.5, 1), new Point(0.5, 0));
             inlay.Freeze();
             dc.DrawLine(new Pen(inlay, 3) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round }, new Point(C.X, C.Y - 11), new Point(C.X, C.Y - 79));
+            return;
+        }
+        if (KnobStyle == KnobStyle.Marconi)
+        {
+            // Ivory inlay across the cap, continuing as a pointer notch on the skirt.
+            var ivory = Color.FromRgb(0xEE, 0xE6, 0xCC);
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(140, 0, 0, 0)), 6, PenLineCap.Round), Polar(4, 0), Polar(41, 0));
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(ivory), 3.6, PenLineCap.Round), Polar(5, 0), Polar(40, 0));
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(160, 0, 0, 0)), 5.5, PenLineCap.Flat), Polar(55, 0), Polar(68, 0));
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(ivory), 3, PenLineCap.Flat), Polar(56, 0), Polar(67, 0));
             return;
         }
         // Recessed groove with a luminous green fill
