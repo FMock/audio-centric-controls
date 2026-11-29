@@ -68,6 +68,7 @@ Add every new control to the gallery as soon as it works. Register a page in `Ma
 
 - 0.3.0: `KnobStyle.Fluted` replaces the 0.2.0 name (a trademark precaution). Master-section parts. `AnalogMeter` twin needle (`Value2`, `Needle2Color`, `IsOverloaded2`) and `FaderStyle.StereoMaster` (ganged stereo master fader). They appear in the gallery's "Master section" on the Inputs page. Loki's master strip uses them.
 - 0.4.0: icon-only switches. `IlluminatedToggle.Glyph` (SquareCap and PushButton) and the `ConsoleGlyphs` presets (`Load`, `Export`, `Tape`, `Folder`), shown in the gallery's Illuminated switches section. Loki's LOAD and MIXDOWN buttons use them.
+- 0.5.0: `CorrelationMeter.MonoLampColor` (default amber, unchanged look) so the meter's MONO lamp can match a host's own mono switch. Loki sets it to blue on both MONO switches.
 
 ## Roadmap status
 

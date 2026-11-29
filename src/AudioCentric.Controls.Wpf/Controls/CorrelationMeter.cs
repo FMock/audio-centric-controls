@@ -129,6 +129,11 @@ public class CorrelationMeter : FrameworkElement, IRenderTickable
     public static readonly DependencyProperty IsMonoActiveProperty = DependencyProperty.Register(
         nameof(IsMonoActive), typeof(bool), typeof(CorrelationMeter), new FrameworkPropertyMetadata(false, (d, _) => ((CorrelationMeter)d).DrawOverlay()));
 
+    /// <summary>Colour of the MONO button's lamp (amber by default). Set it to match a host's own mono switch.</summary>
+    public Color MonoLampColor { get => (Color)GetValue(MonoLampColorProperty); set => SetValue(MonoLampColorProperty, value); }
+    public static readonly DependencyProperty MonoLampColorProperty = DependencyProperty.Register(
+        nameof(MonoLampColor), typeof(Color), typeof(CorrelationMeter), new FrameworkPropertyMetadata(Color.FromRgb(0xFF, 0xC0, 0x3A), (d, _) => ((CorrelationMeter)d).DrawOverlay()));
+
     #endregion
 
     /// <summary>True when a valid reading is shown.</summary>
@@ -398,8 +403,11 @@ public class CorrelationMeter : FrameworkElement, IRenderTickable
             cap.Freeze();
             dc.DrawRoundedRectangle(VintageArt.Frozen(Color.FromRgb(0x05, 0x05, 0x05)), null, new Rect(r.X - 3, r.Y - 3, r.Width + 6, r.Height + 6), 9, 9);
             dc.DrawRoundedRectangle(cap, VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(70, 255, 255, 255)), 1.2), r, 7, 7);
-            VintageArt.DrawLamp(dc, new Point(r.Left + 24, r.Top + r.Height / 2), 9, Color.FromRgb(0xFF, 0xC0, 0x3A), IsMonoActive);
-            var label = VintageArt.Text("MONO", 24, VintageArt.Frozen(IsMonoActive ? Color.FromRgb(0xFF, 0xD8, 0x8A) : Color.FromRgb(0xC8, 0xCE, 0xC8)), FontWeights.Bold, 1);
+            var lamp = MonoLampColor;
+            VintageArt.DrawLamp(dc, new Point(r.Left + 24, r.Top + r.Height / 2), 9, lamp, IsMonoActive);
+            // Lit legend: the lamp colour washed halfway to white, so it reads as the same light.
+            var lit = Color.FromRgb((byte)((lamp.R + 255) / 2), (byte)((lamp.G + 255) / 2), (byte)((lamp.B + 255) / 2));
+            var label = VintageArt.Text("MONO", 24, VintageArt.Frozen(IsMonoActive ? lit : Color.FromRgb(0xC8, 0xCE, 0xC8)), FontWeights.Bold, 1);
             dc.DrawText(label, new Point(r.Left + 42, r.Top + (r.Height - label.Height) / 2));
         }
     }

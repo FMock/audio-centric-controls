@@ -116,6 +116,19 @@ public class AnalysisControlTests
     }
 
     [Fact]
+    public void CorrelationMeter_MonoLampColor_DefaultsToAmberAndCanBeSet()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var m = new CorrelationMeter { Correlation = 0.5, MonoCheckCommand = new TestCommand(_ => { }), IsMonoActive = true };
+            Assert.Equal(System.Windows.Media.Color.FromRgb(0xFF, 0xC0, 0x3A), m.MonoLampColor);
+            var blue = System.Windows.Media.Color.FromRgb(0x3A, 0x9C, 0xFF);
+            m.MonoLampColor = blue;
+            Assert.Equal(blue, m.MonoLampColor);
+        });
+    }
+
+    [Fact]
     public void CorrelationMeter_MapsValue_AndShowsUnavailableDistinctFromZero()
     {
         RenderHelper.RunSta(() =>

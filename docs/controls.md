@@ -74,6 +74,7 @@ Edgewise −1…+1 stereo phase correlation meter: green above 0, amber and red 
 | `NeedleDynamics` [None] | The host's window already smooths |
 | `ShowBar` [true] | Zone-coloured bar from 0 to the reading |
 | `MonoCheckCommand`, `IsMonoActive` | When a command is set, a MONO button appears; it lights from `IsMonoActive` |
+| `MonoLampColor` [amber] | The MONO lamp's colour; the lit legend is the same colour washed toward white. Match it to a host's own mono switch |
 | `Scale` [`ScalePresets.Correlation`], `FaceColor`, `NeedleColor`, backlight | Appearance |
 
 ```xml
