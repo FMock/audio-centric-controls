@@ -56,7 +56,7 @@ Use `-SkipTests` for a faster run. To use the consumer interactively after a run
 
 ## Versioning
 
-The version is set once, as `<Version>` in `Directory.Build.props` (currently 0.3.0), and both packages share it. Follow semantic versioning. Until 1.0, minor versions may contain breaking API changes; list them in the release notes.
+The version is set once, as `<Version>` in `Directory.Build.props` (currently 0.4.0), and both packages share it. Follow semantic versioning. Until 1.0, minor versions may contain breaking API changes; list them in the release notes.
 
 ## Publishing (maintainers)
 

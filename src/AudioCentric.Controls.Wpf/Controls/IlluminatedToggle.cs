@@ -72,6 +72,17 @@ public class IlluminatedToggle : ToggleButton
     public static readonly DependencyProperty ShowPowerIconProperty = DependencyProperty.Register(
         nameof(ShowPowerIcon), typeof(bool), typeof(IlluminatedToggle), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>
+    /// Icon engraved on the cap instead of the legend, for icon-only buttons: a geometry in the 24 × 24
+    /// <see cref="ConsoleGlyphs.DesignSize"/> box, stroked like a silk-screened legend (see <see cref="ConsoleGlyphs"/>).
+    /// Null (the default) shows <see cref="OnLabel"/>. Supported by the <c>SquareCap</c> and <c>PushButton</c> styles;
+    /// give the button an <c>AutomationProperties.Name</c> and a tooltip, since it has no text.
+    /// </summary>
+    public Geometry? Glyph { get => (Geometry?)GetValue(GlyphProperty); set => SetValue(GlyphProperty, value); }
+    public static readonly DependencyProperty GlyphProperty = DependencyProperty.Register(
+        nameof(Glyph), typeof(Geometry), typeof(IlluminatedToggle),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.AffectsRender | FrameworkPropertyMetadataOptions.AffectsMeasure));
+
     /// <summary>Whether the lamp is lit: the acknowledged state, if any, else the requested state.</summary>
     public bool IsLit => IsEnabled && Status != ToggleStatus.Fault && (ActualState ?? IsChecked == true);
 
@@ -95,6 +106,7 @@ public class IlluminatedToggle : ToggleButton
         {
             IlluminatedToggleStyle.Lever => new Size(56, 96),
             IlluminatedToggleStyle.SquareCap => new Size(54, 54),
+            _ when Glyph is not null => new Size(64, 38),
             _ => new Size(Math.Max(96, 46 + MeasureLabel() + (ShowPowerIcon ? 22 : 0)), 38),
         };
         // Never ask for more than offered: the artwork scales to the arranged size.
@@ -156,6 +168,15 @@ public class IlluminatedToggle : ToggleButton
             var hi = new LinearGradientBrush(Color.FromArgb(60, 255, 255, 255), Color.FromArgb(0, 255, 255, 255), 90);
             hi.Freeze();
             dc.DrawRoundedRectangle(hi, null, new Rect(cap.X + 4, cap.Y + 1, cap.Width - 8, cap.Height * 0.45), cap.Height / 4, cap.Height / 4);
+        }
+
+        if (Glyph is { } pushGlyph)
+        {
+            var centre = new Point(cap.X + cap.Width / 2, cap.Y + cap.Height / 2);
+            DrawGlyph(dc, pushGlyph, centre, cap.Height * 0.62, on ? VintageArt.Blend(lamp, Colors.White, 0.35) : Color.FromRgb(0xC8, 0xCE, 0xC8), on, lamp);
+            if (!IsEnabled) dc.DrawRoundedRectangle(VintageArt.Frozen(Color.FromArgb(120, 0, 0, 0)), null, outer, r, r);
+            if (IsKeyboardFocused) DrawFocus(dc, outer, r);
+            return;
         }
 
         // Lens / icon
@@ -234,8 +255,16 @@ public class IlluminatedToggle : ToggleButton
         spec.Freeze();
         dc.DrawRoundedRectangle(spec, null, new Rect(cap.X + 2, cap.Y + 2, cap.Width - 4, cap.Height * 0.4), s * 0.06, s * 0.06);
 
-        var text = VintageArt.Text(Legend, Math.Max(8, s * 0.2), VintageArt.Frozen(on ? Color.FromRgb(0x10, 0x14, 0x10) : Color.FromRgb(0xC0, 0xC6, 0xC0)), FontWeights.Bold, ppd);
-        VintageArt.DrawCenteredText(dc, text, new Point(cap.X + cap.Width / 2, cap.Y + cap.Height / 2));
+        if (Glyph is { } glyph)
+        {
+            DrawGlyph(dc, glyph, new Point(cap.X + cap.Width / 2, cap.Y + cap.Height / 2), cap.Width * 0.7,
+                      on ? Color.FromRgb(0x10, 0x14, 0x10) : Color.FromRgb(0xC0, 0xC6, 0xC0), false, lamp);
+        }
+        else
+        {
+            var text = VintageArt.Text(Legend, Math.Max(8, s * 0.2), VintageArt.Frozen(on ? Color.FromRgb(0x10, 0x14, 0x10) : Color.FromRgb(0xC0, 0xC6, 0xC0)), FontWeights.Bold, ppd);
+            VintageArt.DrawCenteredText(dc, text, new Point(cap.X + cap.Width / 2, cap.Y + cap.Height / 2));
+        }
 
         if (!IsEnabled) dc.DrawRoundedRectangle(VintageArt.Frozen(Color.FromArgb(120, 0, 0, 0)), null, outer, s * 0.12, s * 0.12);
         if (IsKeyboardFocused) DrawFocus(dc, outer, s * 0.12);
@@ -306,6 +335,34 @@ public class IlluminatedToggle : ToggleButton
         var text = VintageArt.Text(Legend, 9.5, VintageArt.Frozen(on ? VintageArt.Blend(lamp, Colors.White, 0.3) : Color.FromRgb(0xB0, 0xB8, 0xB0)), FontWeights.SemiBold, ppd);
         VintageArt.DrawCenteredText(dc, text, new Point(28, 90));
         if (IsKeyboardFocused) DrawFocus(dc, new Rect(1, 1, 54, 94), 6);
+        dc.Pop();
+    }
+
+    /// <summary>
+    /// Draws a glyph from the 24 × 24 design box centred at <paramref name="centre"/>, <paramref name="extent"/> wide,
+    /// as an engraved line: a dark cut one pixel below, then the legend colour (with a soft halo when lit).
+    /// </summary>
+    private static void DrawGlyph(DrawingContext dc, Geometry glyph, Point centre, double extent, Color ink, bool halo, Color lamp)
+    {
+        double k = extent / ConsoleGlyphs.DesignSize;
+        double stroke = Math.Max(1.2, 1.9 * k);
+        var place = new MatrixTransform(k, 0, 0, k, centre.X - extent / 2, centre.Y - extent / 2);
+        place.Freeze();
+        if (halo)
+        {
+            var glow = new RadialGradientBrush(VintageArt.WithAlpha(lamp, 0.4), VintageArt.WithAlpha(lamp, 0));
+            glow.Freeze();
+            dc.DrawEllipse(glow, null, centre, extent * 0.7, extent * 0.7);
+        }
+        dc.PushTransform(new TranslateTransform(0, 1));
+        dc.PushTransform(place);
+        dc.DrawGeometry(null, VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(150, 0, 0, 0)), stroke / k, PenLineCap.Round), glyph);
+        dc.Pop();
+        dc.Pop();
+        dc.PushTransform(place);
+        var pen = new Pen(VintageArt.Frozen(ink), stroke / k) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round };
+        pen.Freeze();
+        dc.DrawGeometry(null, pen, glyph);
         dc.Pop();
     }
 
