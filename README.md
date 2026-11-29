@@ -10,6 +10,7 @@ An open-source library of reusable audio controls and visualization components, 
 | `RotaryKnob`: linear/log mapping, detents, steps, drag/wheel/keyboard, double-click reset | ✅ |
 | `ConsoleFader`: dB taper with unity mark and −∞, vertical/horizontal | ✅ |
 | `IlluminatedToggle`: push-button, square cap and lever styles; momentary/latching; pending/fault states | ✅ |
+| `TransportButton`: tape-transport buttons (play, stop, record, pause, rewind, fast forward, return to zero) in four era styles: illuminated square, piano key, bakelite, feather-touch | ✅ |
 | `WaveformDisplay`: peak-preserving min/max overview, sample-level zoom, ruler, playhead, selection, stereo lanes | ✅ |
 | `Oscilloscope`: CRT look, 1-2-5 timebase, Free/Auto/Normal/Single trigger with level, slope and holdoff, freeze, persistence, 2 channels | ✅ |
 | `SpectrumAnalyzer`: log/linear axis to Nyquist, trace or fractional-octave bars (max or calibrated power sum), display averaging, peak hold, DC readout, cursor readout | ✅ |

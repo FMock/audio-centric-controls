@@ -599,6 +599,45 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
     public string SelectionText => Recording == null || double.IsNaN(SelectionStart) || double.IsNaN(SelectionEnd) ? "No selection" :
         $"Selection {SelectionStart / Recording.SampleRate:0.000}–{SelectionEnd / Recording.SampleRate:0.000} s ({(SelectionEnd - SelectionStart) / Recording.SampleRate * 1000:0} ms)";
 
+    // ---- Tape transport (a stand-in for a host transport: no tape moves) ----
+
+    private TransportFunction _tapeMode = TransportFunction.Stop;
+
+    /// <summary>The transport buttons' command; the parameter is the <see cref="TransportFunction"/> pressed.</summary>
+    public RelayCommand TransportCommand => _transportCommand ??= new RelayCommand(p => PressTransport((TransportFunction)p!));
+    private RelayCommand? _transportCommand;
+
+    public bool IsTapeStopped => _tapeMode == TransportFunction.Stop;
+    public bool IsTapePlaying => _tapeMode is TransportFunction.Play or TransportFunction.Record;   // play stays lit while recording
+    public bool IsTapeRecording => _tapeMode == TransportFunction.Record;
+    public bool IsTapePaused => _tapeMode == TransportFunction.Pause;
+    public bool IsTapeRewinding => _tapeMode == TransportFunction.Rewind;
+    public bool IsTapeForwarding => _tapeMode == TransportFunction.FastForward;
+    public string TransportText => "Transport: " + (_tapeMode switch
+    {
+        TransportFunction.Play => "playing",
+        TransportFunction.Record => "recording",
+        TransportFunction.Pause => "paused",
+        TransportFunction.Rewind => "rewinding",
+        TransportFunction.FastForward => "fast forward",
+        _ => "stopped",
+    });
+
+    private void PressTransport(TransportFunction pressed)
+    {
+        _tapeMode = pressed switch
+        {
+            TransportFunction.ReturnToZero => TransportFunction.Stop,     // locate to the start, then stop
+            TransportFunction.Pause when _tapeMode == TransportFunction.Pause => TransportFunction.Play,
+            _ => pressed,
+        };
+        foreach (var name in new[] { nameof(IsTapeStopped), nameof(IsTapePlaying), nameof(IsTapeRecording), nameof(IsTapePaused),
+                                     nameof(IsTapeRewinding), nameof(IsTapeForwarding), nameof(TransportText) })
+        {
+            OnPropertyChanged(name);
+        }
+    }
+
     private bool _isPlaying;
     /// <summary>Moves the playhead in real time (a stand-in for a host transport; no audio is played).</summary>
     public bool IsPlaying { get => _isPlaying; set => Set(ref _isPlaying, value); }

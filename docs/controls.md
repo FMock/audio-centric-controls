@@ -174,6 +174,36 @@ A `ToggleButton`, so `IsChecked`, `Command`, `Click` and keyboard support work a
 
 ---
 
+## TransportButton
+
+A tape-transport button: play, stop, record, pause, rewind, fast forward or return to zero. Like `IlluminatedToggle` it is a `ToggleButton` drawn in `OnRender`, so `Command`, `Click`, the keyboard (Space, Enter) and UI Automation work as usual. It is **momentary** by default: it sends its command when clicked, and the lamp (or the latched key) shows `ActualState`, the mode the host's transport is really in.
+
+| Property | Meaning |
+|---|---|
+| `Function` [Play] | `Play`, `Stop`, `Record`, `Pause`, `Rewind`, `FastForward`, `ReturnToZero`: the symbol (`TransportGlyphs`, filled, IEC 60417 style), the default lamp colour and the automation name ("Fast forward") |
+| `TransportStyle` [IlluminatedSquare] | The era, below |
+| `Mode` [Momentary] | `Latching` makes it a toggle |
+| `ActualState` [null] | The transport's mode; lights the lamp or latches the key. Null follows `IsChecked` |
+| `LampColor` [null] | Null uses the function's colour: play green, record red, pause amber, the others warm white (`DefaultLampColor`) |
+
+| `TransportStyle` | Modelled on | Natural size |
+|---|---|---|
+| `IlluminatedSquare` | The remote-control units of 1970s professional studio multitrack tape machines: square translucent caps lit from behind, the symbol printed dark on the lens | 56 × 56 |
+| `PianoKey` | The mechanical transports of 1960s–70s home open-reel and cassette decks: brushed-aluminium piano keys that latch down while their mode runs; a red record key; a pilot lamp in the key well | 52 × 76 |
+| `Bakelite` | 1950s valve-era tape recorders: rounded ivory thermoset keys with engraved symbols in a dark-brown escutcheon, under jewel pilot lamps; a maroon record key | 60 × 52 |
+| `FeatherTouch` | The solenoid "logic" transports of late-1970s and early-1980s decks: flat satin-silver buttons under pinpoint indicators; the record symbol printed red | 60 × 46 |
+
+The artwork scales uniformly to the size it is given; it never asks for more than its natural size.
+
+```xml
+<acc:TransportButton Function="Play" TransportStyle="PianoKey" Command="{Binding PlayCommand}" ActualState="{Binding IsPlaying, Mode=OneWay}" />
+<acc:TransportButton Function="Record" Command="{Binding RecordCommand}" ActualState="{Binding IsRecording, Mode=OneWay}" />
+```
+
+The gallery's **Tape transport** section (Inputs page) shows every style driving one simulated transport.
+
+---
+
 ## TuningDial
 
 Large backlit dial in the style of a vintage communications receiver. Band scales and a logging scale are printed on a disc that turns behind a fixed red hairline, seen through a half-moon window, with a cover plate below.
