@@ -55,7 +55,7 @@ Packaging: `dotnet pack Audio-Centric-Controls.sln -c Release --no-build` writes
 - Animation goes through `RenderScheduler` (one `CompositionTarget.Rendering` subscription). Controls register on Loaded and unregister on Unloaded. When not loaded (tests, `RenderTargetBitmap`), value changes apply immediately.
 - Resizable plots (`WaveformDisplay`, `SpectrumAnalyzer`, `FrequencyResponseGraph`) are the exception: they fill any aspect ratio and draw in DIPs with readable text sizes. `Rendering/PlotArt.cs` has their shared bezel, screen and graticule.
 - `MeasureOverride` must never return more than the constraint. WPF would otherwise arrange at the larger size and clip.
-- `IlluminatedToggle` is a `ToggleButton` drawn in `OnRender`; its template comes from `Themes/Generic.xaml`. The other controls need no template.
+- `IlluminatedToggle` and `TransportButton` are `ToggleButton`s drawn in `OnRender`; their templates come from `Themes/Generic.xaml`. The other controls need no template.
 - Every control has an AutomationPeer (RangeValue or Toggle) and keyboard support for inputs.
 
 ### Gallery rule
@@ -69,6 +69,7 @@ Add every new control to the gallery as soon as it works. Register a page in `Ma
 - 0.3.0: `KnobStyle.Fluted` replaces the 0.2.0 name (a trademark precaution). Master-section parts. `AnalogMeter` twin needle (`Value2`, `Needle2Color`, `IsOverloaded2`) and `FaderStyle.StereoMaster` (ganged stereo master fader). They appear in the gallery's "Master section" on the Inputs page. Loki's master strip uses them.
 - 0.4.0: icon-only switches. `IlluminatedToggle.Glyph` (SquareCap and PushButton) and the `ConsoleGlyphs` presets (`Load`, `Export`, `Tape`, `Folder`), shown in the gallery's Illuminated switches section. Loki's LOAD and MIXDOWN buttons use them.
 - 0.5.0: `CorrelationMeter.MonoLampColor` (default amber, unchanged look) so the meter's MONO lamp can match a host's own mono switch. Loki sets it to blue on both MONO switches.
+- 0.6.0: `TransportButton` (`Function`: play, stop, record, pause, rewind, fast forward, return to zero; `TransportStyle`: `IlluminatedSquare`, `PianoKey`, `Bakelite`, `FeatherTouch`, each modelled on an era of tape transport) and the filled `TransportGlyphs`. Shown in the gallery's Tape transport section (Inputs page). Loki's transport uses them.
 
 ## Roadmap status
 

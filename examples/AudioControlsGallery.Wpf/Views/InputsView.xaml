@@ -227,6 +227,94 @@
                     </WrapPanel>
                 </StackPanel>
             </Border>
+
+            <!-- Tape transport -->
+            <Border Style="{StaticResource ConsolePanel}">
+                <StackPanel>
+                    <TextBlock Text="Tape transport" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,0,0,14"
+                               Text="TransportButton in four styles. The buttons are momentary; the lamp (or the latched key) shows the mode the transport is in. All four rows drive one simulated transport." />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,-8,0,14" Text="{Binding TransportText}" />
+                    <StackPanel>
+                        <StackPanel Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <acc:TransportButton TransportStyle="IlluminatedSquare" Function="ReturnToZero" Margin="0,0,6,0"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.ReturnToZero}" />
+                                <acc:TransportButton TransportStyle="IlluminatedSquare" Function="Rewind" Margin="0,0,6,0" ActualState="{Binding IsTapeRewinding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Rewind}" />
+                                <acc:TransportButton TransportStyle="IlluminatedSquare" Function="FastForward" Margin="0,0,6,0" ActualState="{Binding IsTapeForwarding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.FastForward}" />
+                                <acc:TransportButton TransportStyle="IlluminatedSquare" Function="Stop" Margin="0,0,6,0" ActualState="{Binding IsTapeStopped, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Stop}" />
+                                <acc:TransportButton TransportStyle="IlluminatedSquare" Function="Play" Margin="0,0,6,0" ActualState="{Binding IsTapePlaying, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Play}" />
+                                <acc:TransportButton TransportStyle="IlluminatedSquare" Function="Pause" Margin="0,0,6,0" ActualState="{Binding IsTapePaused, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Pause}" />
+                                <acc:TransportButton TransportStyle="IlluminatedSquare" Function="Record" Margin="0,0,6,0" ActualState="{Binding IsTapeRecording, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Record}" />
+                            </StackPanel>
+                            <TextBlock Text="Illuminated square · 1970s studio multitrack remote" Style="{StaticResource Caption}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <acc:TransportButton TransportStyle="PianoKey" Function="ReturnToZero" Margin="0,0,6,0"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.ReturnToZero}" />
+                                <acc:TransportButton TransportStyle="PianoKey" Function="Rewind" Margin="0,0,6,0" ActualState="{Binding IsTapeRewinding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Rewind}" />
+                                <acc:TransportButton TransportStyle="PianoKey" Function="FastForward" Margin="0,0,6,0" ActualState="{Binding IsTapeForwarding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.FastForward}" />
+                                <acc:TransportButton TransportStyle="PianoKey" Function="Stop" Margin="0,0,6,0" ActualState="{Binding IsTapeStopped, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Stop}" />
+                                <acc:TransportButton TransportStyle="PianoKey" Function="Play" Margin="0,0,6,0" ActualState="{Binding IsTapePlaying, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Play}" />
+                                <acc:TransportButton TransportStyle="PianoKey" Function="Pause" Margin="0,0,6,0" ActualState="{Binding IsTapePaused, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Pause}" />
+                                <acc:TransportButton TransportStyle="PianoKey" Function="Record" Margin="0,0,6,0" ActualState="{Binding IsTapeRecording, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Record}" />
+                            </StackPanel>
+                            <TextBlock Text="Piano key · 1960s–70s home open-reel and cassette decks" Style="{StaticResource Caption}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <acc:TransportButton TransportStyle="Bakelite" Function="ReturnToZero" Margin="0,0,6,0"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.ReturnToZero}" />
+                                <acc:TransportButton TransportStyle="Bakelite" Function="Rewind" Margin="0,0,6,0" ActualState="{Binding IsTapeRewinding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Rewind}" />
+                                <acc:TransportButton TransportStyle="Bakelite" Function="FastForward" Margin="0,0,6,0" ActualState="{Binding IsTapeForwarding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.FastForward}" />
+                                <acc:TransportButton TransportStyle="Bakelite" Function="Stop" Margin="0,0,6,0" ActualState="{Binding IsTapeStopped, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Stop}" />
+                                <acc:TransportButton TransportStyle="Bakelite" Function="Play" Margin="0,0,6,0" ActualState="{Binding IsTapePlaying, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Play}" />
+                                <acc:TransportButton TransportStyle="Bakelite" Function="Pause" Margin="0,0,6,0" ActualState="{Binding IsTapePaused, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Pause}" />
+                                <acc:TransportButton TransportStyle="Bakelite" Function="Record" Margin="0,0,6,0" ActualState="{Binding IsTapeRecording, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Record}" />
+                            </StackPanel>
+                            <TextBlock Text="Bakelite · 1950s valve-era tape recorders" Style="{StaticResource Caption}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,0,16">
+                            <StackPanel Orientation="Horizontal">
+                                <acc:TransportButton TransportStyle="FeatherTouch" Function="ReturnToZero" Margin="0,0,6,0"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.ReturnToZero}" />
+                                <acc:TransportButton TransportStyle="FeatherTouch" Function="Rewind" Margin="0,0,6,0" ActualState="{Binding IsTapeRewinding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Rewind}" />
+                                <acc:TransportButton TransportStyle="FeatherTouch" Function="FastForward" Margin="0,0,6,0" ActualState="{Binding IsTapeForwarding, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.FastForward}" />
+                                <acc:TransportButton TransportStyle="FeatherTouch" Function="Stop" Margin="0,0,6,0" ActualState="{Binding IsTapeStopped, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Stop}" />
+                                <acc:TransportButton TransportStyle="FeatherTouch" Function="Play" Margin="0,0,6,0" ActualState="{Binding IsTapePlaying, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Play}" />
+                                <acc:TransportButton TransportStyle="FeatherTouch" Function="Pause" Margin="0,0,6,0" ActualState="{Binding IsTapePaused, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Pause}" />
+                                <acc:TransportButton TransportStyle="FeatherTouch" Function="Record" Margin="0,0,6,0" ActualState="{Binding IsTapeRecording, Mode=OneWay}"
+                                                     Command="{Binding TransportCommand}" CommandParameter="{x:Static acc:TransportFunction.Record}" />
+                            </StackPanel>
+                            <TextBlock Text="Feather-touch · late-1970s logic-controlled decks" Style="{StaticResource Caption}" HorizontalAlignment="Left" Margin="0,6,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
