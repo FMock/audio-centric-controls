@@ -5,7 +5,7 @@ using AudioCentric.Controls.Wpf.Controls;
 
 namespace AudioCentric.Controls.Wpf.Tests;
 
-/// <summary>The vintage channel-strip parts: Marconi knob, pan knob, long-throw and miniature faders.</summary>
+/// <summary>The vintage channel-strip parts: Fluted knob, pan knob, long-throw and miniature faders.</summary>
 public class ConsoleStripControlTests
 {
     // The blue-grey faceplate these parts are designed to sit on. Frozen: each test runs on its own STA thread.
@@ -19,7 +19,7 @@ public class ConsoleStripControlTests
     }
 
     [Fact]
-    public void PanKnob_DefaultsToACentredBipolarMarconiKnob()
+    public void PanKnob_DefaultsToACentredBipolarFlutedKnob()
     {
         RenderHelper.RunSta(() =>
         {
@@ -29,7 +29,7 @@ public class ConsoleStripControlTests
             Assert.Equal(0, pan.Value);
             Assert.Equal(0, pan.DefaultValue);
             Assert.Equal(0, pan.Detent);
-            Assert.Equal(KnobStyle.Marconi, pan.KnobStyle);
+            Assert.Equal(KnobStyle.Fluted, pan.KnobStyle);
             Assert.False(pan.ShowValueArc);
             Assert.Equal(new[] { "L", "C", "R" }, pan.ScaleLabels);
             Assert.Equal(0, pan.IndicatorAngle, 9);   // centre points to 12 o'clock
@@ -57,12 +57,12 @@ public class ConsoleStripControlTests
     public void PanKnob_FormatsPositions(double pan, string text) => Assert.Equal(text, PanKnob.FormatPosition(pan));
 
     [Fact]
-    public void MarconiKnobAndPanKnobRender()
+    public void FlutedKnobAndPanKnobRender()
     {
         RenderHelper.RunSta(() =>
         {
             var row = new StackPanel { Orientation = Orientation.Horizontal, Background = Faceplate };
-            row.Children.Add(new RotaryKnob { KnobStyle = KnobStyle.Marconi, KnobColor = Color.FromRgb(0x8E, 0x2A, 0x22), ShowValueArc = false, Value = 0.7, Width = 120, Height = 120 });
+            row.Children.Add(new RotaryKnob { KnobStyle = KnobStyle.Fluted, KnobColor = Color.FromRgb(0x8E, 0x2A, 0x22), ShowValueArc = false, Value = 0.7, Width = 120, Height = 120 });
             row.Children.Add(new PanKnob { Value = -0.5, Width = 120, Height = 120 });
             row.Children.Add(new PanKnob { Value = 0, Width = 60, Height = 60 });
             var bmp = RenderHelper.Render(row, new Size(300, 120), 144);

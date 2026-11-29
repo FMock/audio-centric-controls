@@ -28,6 +28,8 @@ Packaging: `dotnet pack Audio-Centric-Controls.sln -c Release --no-build` writes
 
 ## Architecture
 
+- **No brand names.** Never use a manufacturer's, product's or model's name (for example console, fader, meter, knob or DAW makers) in code, identifiers, enum values, comments, XML docs, docs, gallery or UI text, or commit messages. Describe what is modelled by era, region, construction and size instead, e.g. "modelled on the conductive-plastic slide faders (about 100 mm of travel) common on British studio consoles of the 1970s", or "as in most digital audio workstations". Get the era right. Naming the third-party software this repo actually depends on (Intel IPP, NAudio, WASAPI, NuGet, xUnit) and published standards (ITU-R BS.1770, IEC 60268, EBU R128) is fine. This is a trademark precaution.
+
 - `src/AudioCentric.Controls.Core` (namespace `AudioCentric.Controls.*`) has **no WPF, audio or DSP dependency**. It holds everything a future renderer would reuse:
   - `Scales/`: `IValueMapping` (Linear, Log, Amplitude for VU, PiecewiseLinear), `FaderTaper`, `ArcGeometry`, `ScaleDefinition`, `LedScaleDefinition`, `ScalePresets`
   - `Dynamics/`: display-only `NeedleBallistics`, `PeakHoldTracker`, `DecayFollower`, `OverloadLatch`
@@ -62,7 +64,9 @@ Add every new control to the gallery as soon as it works. Register a page in `Ma
 
 ## Version history
 
-- 0.2.0: `KnobStyle.Marconi`, `PanKnob`, and `ConsoleFader.FaderStyle` (`LongThrow`, `Miniature`) with `ScaleColor` and `CapColor`. They appear in the gallery's "Vintage channel strip" section, on the Inputs page. Loki's console strips and track headers use them.
+- 0.2.0: `KnobStyle.Fluted`, `PanKnob`, and `ConsoleFader.FaderStyle` (`LongThrow`, `Miniature`) with `ScaleColor` and `CapColor`. They appear in the gallery's "Vintage channel strip" section, on the Inputs page. Loki's console strips and track headers use them.
+
+- 0.3.0: `KnobStyle.Fluted` replaces the 0.2.0 name (a trademark precaution). Master-section parts. `AnalogMeter` twin needle (`Value2`, `Needle2Color`, `IsOverloaded2`) and `FaderStyle.StereoMaster` (ganged stereo master fader). They appear in the gallery's "Master section" on the Inputs page. Loki's master strip uses them.
 
 ## Roadmap status
 

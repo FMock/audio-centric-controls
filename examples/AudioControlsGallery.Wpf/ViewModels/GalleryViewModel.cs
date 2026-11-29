@@ -110,6 +110,42 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
     public bool OverloadRight { get => _overloadRight; private set => Set(ref _overloadRight, value); }
     public bool Overload => OverloadLeft || OverloadRight;
 
+    // ------------------------------------------------------------------ master section demo
+    // The demo signal is about equally loud in both channels, so a twin-needle meter fed with it shows the two
+    // needles on top of each other. The master section applies its own balance and master fader to the readings,
+    // so turning BALANCE pulls the red (left) and green (right) needles apart.
+
+    private double _masterBalance = 0.75, _masterFaderDb;
+    private double _masterPeakLeft = double.NegativeInfinity, _masterPeakRight = double.NegativeInfinity;
+    private bool _masterOverLeft, _masterOverRight;
+
+    /// <summary>Master balance, −1 (left) … +1 (right): the far side is lowered linearly, to silence at the end stops.</summary>
+    public double MasterBalance { get => _masterBalance; set { if (Set(ref _masterBalance, value)) OnPropertyChanged(nameof(MasterBalanceText)); } }
+    public string MasterBalanceText => _masterBalance switch
+    {
+        < -0.005 => $"L {-_masterBalance * 100:0}",
+        > 0.005 => $"R {_masterBalance * 100:0}",
+        _ => "C",
+    };
+
+    public double MasterFaderDb { get => _masterFaderDb; set { if (Set(ref _masterFaderDb, value)) OnPropertyChanged(nameof(MasterFaderText)); } }
+    public string MasterFaderText => FormatDb(MasterFaderDb);
+
+    public double MasterPeakLeft { get => _masterPeakLeft; private set => Set(ref _masterPeakLeft, value); }
+    public double MasterPeakRight { get => _masterPeakRight; private set => Set(ref _masterPeakRight, value); }
+    public bool MasterOverloadLeft { get => _masterOverLeft; private set => Set(ref _masterOverLeft, value); }
+    public bool MasterOverloadRight { get => _masterOverRight; private set => Set(ref _masterOverRight, value); }
+
+    private void UpdateMaster()
+    {
+        double fader = double.IsNegativeInfinity(MasterFaderDb) ? double.NegativeInfinity : MasterFaderDb;
+        static double Db(double gain) => gain <= 0 ? double.NegativeInfinity : 20 * Math.Log10(gain);
+        MasterPeakLeft = PeakLeft + fader + Db(Math.Min(1, 1 - MasterBalance));
+        MasterPeakRight = PeakRight + fader + Db(Math.Min(1, 1 + MasterBalance));
+        MasterOverloadLeft = MasterPeakLeft >= 0;
+        MasterOverloadRight = MasterPeakRight >= 0;
+    }
+
     private string _vuText = "", _peakText = "", _rmsText = "", _correlationText = "";
     public string VuText { get => _vuText; private set => Set(ref _vuText, value); }
     public string PeakText { get => _peakText; private set => Set(ref _peakText, value); }
@@ -130,6 +166,7 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
         // Peak maxima are aggregated by the provider across all blocks since the previous frame.
         PeakLeft = _engine.Left.ReadPeakDbfs();
         PeakRight = _engine.Right.ReadPeakDbfs();
+        UpdateMaster();
         bool wasValid = CorrelationValid;
         Correlation = _engine.Correlation.Value;
         if (wasValid != CorrelationValid) OnPropertyChanged(nameof(CorrelationValid));

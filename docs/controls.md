@@ -25,6 +25,7 @@ Backlit moving-coil meter with a latching overload lamp. `MeterType` picks a pre
 | `OverloadLatchMode` [Latched] | `Momentary`, `HoldTime` (`OverloadHoldSeconds`), or `Latched` until reset |
 | `ShowOverloadLamp` [true], `OverloadLabel` ["OVL"] | Lamp and its legend |
 | `FaceColor`, `NeedleColor`, `IsBacklightEnabled`, `BacklightIntensity` | Appearance |
+| `Value2` [NaN], `Needle2Color` [green], `IsOverloaded2` [false] | Twin-needle stereo meter: a second needle for the right channel (NaN hides it), as on the twin PPMs of broadcast and mastering consoles. By convention the red `NeedleColor` is left and the green `Needle2Color` is right. The one lamp lights for either channel, and peak hold follows the higher one |
 
 Reset the lamp by clicking it, by calling `ResetOverload()`, or with `AnalogMeter.ResetOverloadCommand`. The `OverloadReset` event reports each reset.
 
@@ -34,6 +35,10 @@ Reset the lamp by clicking it, by calling `ResetOverload()`, or with `AnalogMete
                  IsPeakHoldEnabled="True" OverloadLatchMode="Latched" />
 <Button Content="Reset" Command="{x:Static acc:AnalogMeter.ResetOverloadCommand}"
         CommandTarget="{Binding ElementName=PeakMeter}" />
+
+<!-- Twin-needle stereo master meter -->
+<acc:AnalogMeter MeterType="Peak" Width="230" Height="230" Value="{Binding PeakLeft}" Value2="{Binding PeakRight}"
+                 IsOverloaded="{Binding OverLeft}" IsOverloaded2="{Binding OverRight}" />
 ```
 
 ## LedBarMeter
@@ -88,8 +93,8 @@ Edgewise −1…+1 stereo phase correlation meter: green above 0, amber and red 
 | `Step` [0 = continuous], `Detent` [NaN] | Quantization and a sticky detent (0 dB, centre pan) |
 | `SweepAngle` [270], `TickCount` [11], `ShowValueArc` [true], `IndicatorColor` | Appearance |
 | `Unit` [""], `IsReadOnly` [false] | Used by the automation peer and readouts |
-| `KnobStyle` [Knurled] | `ChickenHead`: a glossy bakelite pointer knob with an inlay line, on a round skirt. `Marconi`: a small console knob (fluted skirt, coloured cap, ivory inlay line) as on classic Neve/Marconi channel strips |
-| `KnobColor` [black bakelite] | Chicken-head body colour, e.g. brown `#FF3A2216` or ivory `#FFD8CCB0` (the inlay turns dark on light knobs); the cap colour of a Marconi knob |
+| `KnobStyle` [Knurled] | `ChickenHead`: a glossy bakelite pointer knob with an inlay line, on a round skirt. `Fluted`: a small console knob (fluted skirt, coloured cap, ivory inlay line) as on classic British console channel strips |
+| `KnobColor` [black bakelite] | Chicken-head body colour, e.g. brown `#FF3A2216` or ivory `#FFD8CCB0` (the inlay turns dark on light knobs); the cap colour of a Fluted knob |
 | `ScaleLabels` [none] | Labels round the knob, spread evenly over the sweep; written as `"EXT,+INT,−INT,LINE"` in XAML. The knob shrinks to make room |
 | `ScaleColor` | Colour of the printed ticks and labels |
 
@@ -110,7 +115,7 @@ A programmatic `Value` is shown as given. Only user input is snapped to `Step`, 
 ## PanKnob
 
 A `RotaryKnob` preset as a pan pot: `Minimum` −1 (hard left), `Maximum` +1 (hard right), `DefaultValue` and `Detent` 0
-(centre), `Step` 0.01, `KnobStyle` Marconi with a grey cap, `ShowValueArc` false and `ScaleLabels` L, C, R. Every
+(centre), `Step` 0.01, `KnobStyle` Fluted with a grey cap, `ShowValueArc` false and `ScaleLabels` L, C, R. Every
 `RotaryKnob` property still applies. The control only publishes the position; the host applies its pan law (for
 example −3 dB constant power for a mono source, balance for a stereo one). `PanKnob.FormatPosition(pan)` gives
 readout text: `C`, `L35`, `R100`.
@@ -127,7 +132,7 @@ readout text: `C`, `L35`, `R100`.
 | `IsMuted` [false] (two-way) | Mute |
 | `Taper` [`FaderTaper.Default`] | Position ↔ dB law (console-style anchors, unity mark, linear-amplitude ramp to −∞) |
 | `DefaultValueDb` [0], `Orientation` [Vertical], `IsReadOnly`, `IndicatorColor` | Behaviour and look |
-| `FaderStyle` [Console] | `Console`: the self-contained black fader panel. `LongThrow`: a vintage long-throw channel fader in the style of 1970s Penny & Giles faders. It has no panel of its own, so it sits on the host's faceplate, with an engraved dB scale, a moulded cap and a line that turns red when muted. `Miniature`: a short-throw fader for compact places such as track headers (ticks, no figures) |
+| `FaderStyle` [Console] | `StereoMaster`: a ganged stereo master fader, with two slots (L and R) under one wide bridging cap and the engraved scale. It sits on the host's faceplate, and a red `CapColor` marks it as the master by convention. `Console`: the self-contained black fader panel. `LongThrow`: a vintage long-throw channel fader, modelled on the conductive-plastic slide faders (about 100 mm of travel) common on British studio consoles of the 1970s. It has no panel of its own, so it sits on the host's faceplate, with an engraved dB scale, a moulded cap and a line that turns red when muted. `Miniature`: a short-throw fader for compact places such as track headers (ticks, no figures) |
 | `ScaleColor` [ivory], `CapColor` [dark grey] | Scale print and cap moulding colours of the `LongThrow` and `Miniature` styles |
 
 Every style uses the same taper, value and input handling.
@@ -137,6 +142,9 @@ Every style uses the same taper, value and input handling.
 
 <!-- On a coloured channel faceplate -->
 <acc:ConsoleFader FaderStyle="LongThrow" Width="80" Height="300" IndicatorColor="White" ValueDb="{Binding ChannelGainDb}" />
+
+<!-- Stereo master -->
+<acc:ConsoleFader FaderStyle="StereoMaster" Width="110" Height="300" CapColor="#FF9A221A" IndicatorColor="White" ValueDb="{Binding MasterDb}" />
 
 <!-- In a track header -->
 <acc:ConsoleFader FaderStyle="Miniature" Orientation="Horizontal" Width="160" Height="28" ValueDb="{Binding ChannelGainDb}" />
