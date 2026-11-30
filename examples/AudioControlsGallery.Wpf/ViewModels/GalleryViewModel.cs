@@ -100,6 +100,10 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
     private bool _overloadLeft, _overloadRight;
 
     public double VuLeft { get => _vuLeft; private set => Set(ref _vuLeft, value); }
+
+    private double _gainReductionDemo;
+    /// <summary>Gain reduction (≤ 0 dB) a 4:1 compressor at −24 dBFS would apply to channel 1: drives the GR meter demo.</summary>
+    public double GainReductionDemo { get => _gainReductionDemo; private set => Set(ref _gainReductionDemo, value); }
     public double VuRight { get => _vuRight; private set => Set(ref _vuRight, value); }
     public double PeakLeft { get => _peakLeft; private set => Set(ref _peakLeft, value); }
     public double PeakRight { get => _peakRight; private set => Set(ref _peakRight, value); }
@@ -163,6 +167,8 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
         VuRight = _engine.Right.VuDb;
         RmsLeft = _engine.Left.RmsDbfs;
         RmsRight = _engine.Right.RmsDbfs;
+        // Demo of the gain-reduction meter: what a 4:1 compressor at −24 dBFS would take off channel 1.
+        GainReductionDemo = double.IsFinite(RmsLeft) ? Math.Max(-20, -Math.Max(0, RmsLeft + 24) * 0.75) : 0;
         // Peak maxima are aggregated by the provider across all blocks since the previous frame.
         PeakLeft = _engine.Left.ReadPeakDbfs();
         PeakRight = _engine.Right.ReadPeakDbfs();

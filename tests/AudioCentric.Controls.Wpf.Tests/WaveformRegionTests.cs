@@ -78,7 +78,7 @@ public class WaveformRegionTests
     [Fact]
     public void HandAndScissorsGlyphsFitTheDesignBox()
     {
-        foreach (var g in new[] { ConsoleGlyphs.Hand, ConsoleGlyphs.Scissors })
+        foreach (var g in new[] { ConsoleGlyphs.Hand, ConsoleGlyphs.Scissors, ConsoleGlyphs.Close, ConsoleGlyphs.Power, ConsoleGlyphs.Flatten })
         {
             var b = g.Bounds;
             Assert.True(g.IsFrozen);
@@ -87,5 +87,40 @@ public class WaveformRegionTests
             Assert.InRange(b.Top, 0, ConsoleGlyphs.DesignSize);
             Assert.InRange(b.Bottom, 0, ConsoleGlyphs.DesignSize);
         }
+    }
+}
+
+public class GainReductionMeterTests
+{
+    [Fact]
+    public void ScaleRestsAtZeroOnTheRightAndRendersInTheMeter()
+    {
+        var scale = AudioCentric.Controls.Scales.ScalePresets.GainReduction;
+        Assert.Equal(1.0, scale.ToNormalized(0), 6);
+        Assert.Equal(0.0, scale.ToNormalized(-20), 6);
+        Assert.True(scale.ToNormalized(-3) > 0.5);   // spread out near 0, where compressors usually work
+        RenderHelper.RunSta(() =>
+        {
+            var meter = new AnalogMeter { MeterType = AnalogMeterType.GainReduction, Value = -6, Width = 240, Height = 180 };
+            var bmp = RenderHelper.Render(meter, new Size(240, 180));
+            RenderHelper.MaybeSave(bmp, "gain-reduction-meter");
+            Assert.True(RenderHelper.InkCoverage(bmp) > 0.3);
+        });
+    }
+}
+
+public class FrequencyResponseGraphColorTests
+{
+    [Fact]
+    public void BandColorsOverrideThePaletteByIndex()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var g = new FrequencyResponseGraph();
+            Assert.Equal(FrequencyResponseGraph.DefaultBandColor(1), g.BandColor(1));
+            g.BandColors = new[] { System.Windows.Media.Colors.Gray, System.Windows.Media.Colors.Blue };
+            Assert.Equal(System.Windows.Media.Colors.Blue, g.BandColor(1));
+            Assert.Equal(FrequencyResponseGraph.DefaultBandColor(2), g.BandColor(2));   // past the list: the palette
+        });
     }
 }

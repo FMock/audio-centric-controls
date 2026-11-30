@@ -45,6 +45,12 @@
                                 <TextBlock Text="RMS · 300 ms window" Style="{StaticResource Caption}" />
                             </StackPanel>
                         </UniformGrid>
+                        <StackPanel Margin="6,12,6,6" HorizontalAlignment="Left" Width="260">
+                            <acc:AnalogMeter Height="200" MeterType="GainReduction" Value="{Binding GainReductionDemo}" ShowOverloadLamp="False"
+                                             NeedleDynamics="{Binding NeedleDynamics}" FaceColor="{Binding Face.Color}"
+                                             BacklightIntensity="{Binding Backlight}" IsBacklightEnabled="{Binding IsPowered}" />
+                            <TextBlock Text="Gain reduction · a 4:1 law at −24 dBFS RMS on channel 1 (the host passes −dB)" Style="{StaticResource Caption}" />
+                        </StackPanel>
                     </StackPanel>
 
                     <!-- Options -->

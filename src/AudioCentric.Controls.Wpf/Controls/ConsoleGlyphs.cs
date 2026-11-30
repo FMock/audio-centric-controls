@@ -40,6 +40,18 @@ public static class ConsoleGlyphs
         "M4,7 A2.6,2.6 0 1 1 9.2,7 A2.6,2.6 0 1 1 4,7 Z M4,17 A2.6,2.6 0 1 1 9.2,17 A2.6,2.6 0 1 1 4,17 Z " +
         "M8.6,8.4 L20,16.5 M8.6,15.6 L20,7.5");
 
+    /// <summary>Close (a window or panel): an X.</summary>
+    public static Geometry Close { get; } = Make("M6,6 L18,18 M18,6 L6,18");
+
+    /// <summary>
+    /// Power / active (IEC 60417 standby symbol): a circle broken at the top with a bar through the gap. On an effect: in
+    /// (processing) when lit, out (bypassed) when dark.
+    /// </summary>
+    public static Geometry Power { get; } = Make("M8.2,6.6 A7,7 0 1 0 15.8,6.6 M12,3 L12,11.5");
+
+    /// <summary>Flatten (reset to flat): arrows pressing a curve down onto a straight line.</summary>
+    public static Geometry Flatten { get; } = Make("M3,18 L21,18 M7,4 L7,13 M4.5,10.5 L7,13 L9.5,10.5 M17,4 L17,13 M14.5,10.5 L17,13 L19.5,10.5");
+
     /// <summary>A folder (open a location).</summary>
     public static Geometry Folder { get; } = Make("M3,6 L9,6 L11,8 L21,8 L21,19 L3,19 Z");
 
