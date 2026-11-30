@@ -18,6 +18,11 @@ namespace AudioCentric.Controls.Wpf.Controls;
 /// Mouse: click to set the playhead, drag to select, wheel to zoom around the pointer, Shift+wheel or right-drag to
 /// scroll, Ctrl+wheel for amplitude zoom. Keys: ←/→ scroll, +/− zoom, Home/End, 0 = zoom to fit, Esc clears the selection.
 /// </para>
+/// <para>
+/// Regions (<see cref="Regions"/>, e.g. the clips of a track) are drawn as outlined blocks; a double-click on one selects
+/// it. In <see cref="IsMoveMode"/> the pointer is a hand: dragging inside the selection, or on a region, sends
+/// <see cref="WaveformMoveRequest"/>s to <see cref="MoveCommand"/> (the host moves its audio); elsewhere it selects as usual.
+/// </para>
 /// </summary>
 public class WaveformDisplay : FrameworkElement
 {
@@ -34,8 +39,13 @@ public class WaveformDisplay : FrameworkElement
     private Size _size; // arranged size (RenderSize is not updated until ArrangeOverride returns)
     private IWaveformSource? _subscribed;
 
-    private enum DragMode { None, Select, Pan }
+    private enum DragMode { None, Select, Pan, Move }
     private DragMode _drag;
+    private WaveformMoveTarget _moveTarget;
+    private int _moveIndex;
+    private double _moveOrigin;       // start of what is being moved, so it never goes before sample 0
+    private double _moveDelta;
+    private double _moveSelectionStart, _moveSelectionEnd;
     private double _dragAnchorSample;
     private Point _dragStartPoint;
     private double _panStartView;
@@ -98,6 +108,51 @@ public class WaveformDisplay : FrameworkElement
     public bool ShowRuler { get => (bool)GetValue(ShowRulerProperty); set => SetValue(ShowRulerProperty, value); }
     public static readonly DependencyProperty ShowRulerProperty = DependencyProperty.Register(
         nameof(ShowRuler), typeof(bool), typeof(WaveformDisplay), new FrameworkPropertyMetadata(true, OnLayoutChanged));
+
+    /// <summary>Regions drawn as outlined blocks over the trace (e.g. a track's clips), in source samples; later ones on top.</summary>
+    public IReadOnlyList<WaveformRegion>? Regions { get => (IReadOnlyList<WaveformRegion>?)GetValue(RegionsProperty); set => SetValue(RegionsProperty, value); }
+    public static readonly DependencyProperty RegionsProperty = DependencyProperty.Register(
+        nameof(Regions), typeof(IReadOnlyList<WaveformRegion>), typeof(WaveformDisplay),
+        new FrameworkPropertyMetadata(null, (d, _) => ((WaveformDisplay)d).DrawOverlay()));
+
+    /// <summary>
+    /// Move mode: the pointer is a hand, and dragging inside the selection or on a region sends move requests to
+    /// <see cref="MoveCommand"/> instead of selecting.
+    /// </summary>
+    public bool IsMoveMode { get => (bool)GetValue(IsMoveModeProperty); set => SetValue(IsMoveModeProperty, value); }
+    public static readonly DependencyProperty IsMoveModeProperty = DependencyProperty.Register(
+        nameof(IsMoveMode), typeof(bool), typeof(WaveformDisplay),
+        new FrameworkPropertyMetadata(false, (d, e) => d.SetCurrentValue(CursorProperty, (bool)e.NewValue ? Cursors.Hand : Cursors.IBeam)));
+
+    /// <summary>Receives a <see cref="WaveformMoveRequest"/> for each stage of a move gesture (move mode).</summary>
+    public ICommand? MoveCommand { get => (ICommand?)GetValue(MoveCommandProperty); set => SetValue(MoveCommandProperty, value); }
+    public static readonly DependencyProperty MoveCommandProperty = DependencyProperty.Register(
+        nameof(MoveCommand), typeof(ICommand), typeof(WaveformDisplay), new FrameworkPropertyMetadata(null));
+
+    /// <summary>Index in <see cref="Regions"/> of the topmost region at <paramref name="sample"/>, or −1.</summary>
+    public int RegionIndexAt(double sample)
+    {
+        var regions = Regions;
+        if (regions is null)
+        {
+            return -1;
+        }
+        for (int i = regions.Count - 1; i >= 0; i--)
+        {
+            if (regions[i].Contains(sample))
+            {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    /// <summary>True when <paramref name="sample"/> lies inside the selection.</summary>
+    public bool IsInSelection(double sample)
+    {
+        double a = SelectionStart, b = SelectionEnd;
+        return !double.IsNaN(a) && !double.IsNaN(b) && b > a && sample >= a && sample < b;
+    }
 
     #endregion
 
@@ -365,6 +420,28 @@ public class WaveformDisplay : FrameworkElement
         var (s, e) = EffectiveView;
         double top = Top;
 
+        // Regions: a faint tint, edges, and a bright strip along the top so adjoining clips can be told apart.
+        if (Regions is { Count: > 0 } regions)
+        {
+            var color = TraceColor;
+            foreach (var region in regions)
+            {
+                double x0 = Math.Clamp(XOf(region.Start, s, e, size.Width), 0, size.Width);
+                double x1 = Math.Clamp(XOf(region.End, s, e, size.Width), 0, size.Width);
+                if (x1 - x0 < 0.5)
+                {
+                    continue;
+                }
+                double alpha = region.IsHighlighted ? 1.0 : 0.6;
+                var body = new Rect(x0, top, x1 - x0, size.Height - top);
+                dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(color, region.IsHighlighted ? 0.14 : 0.06)), null, body);
+                dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.55 * alpha)), null, new Rect(x0, top, x1 - x0, 3));
+                var edge = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.5 * alpha)), 1);
+                dc.DrawLine(edge, new Point(Math.Round(x0) + 0.5, top), new Point(Math.Round(x0) + 0.5, size.Height));
+                dc.DrawLine(edge, new Point(Math.Round(x1) - 0.5, top), new Point(Math.Round(x1) - 0.5, size.Height));
+            }
+        }
+
         double a = SelectionStart, b = SelectionEnd;
         if (!double.IsNaN(a) && !double.IsNaN(b) && b != a)
         {
@@ -416,6 +493,33 @@ public class WaveformDisplay : FrameworkElement
         if (Source == null) return;
         _dragStartPoint = e.GetPosition(this);
         _dragAnchorSample = SampleOf(_dragStartPoint.X);
+
+        // Double-click on a region: select it.
+        int region = RegionIndexAt(_dragAnchorSample);
+        if (e.ClickCount == 2 && region >= 0)
+        {
+            var r = Regions![region];
+            SetCurrentValue(SelectionStartProperty, r.Start);
+            SetCurrentValue(SelectionEndProperty, r.End);
+            e.Handled = true;
+            return;
+        }
+
+        // Move mode: grab the selection (pointer inside it) or the region under the pointer.
+        if (IsMoveMode && (IsInSelection(_dragAnchorSample) || region >= 0))
+        {
+            _moveTarget = IsInSelection(_dragAnchorSample) ? WaveformMoveTarget.Selection : WaveformMoveTarget.Region;
+            _moveIndex = _moveTarget == WaveformMoveTarget.Region ? region : -1;
+            _moveSelectionStart = SelectionStart;
+            _moveSelectionEnd = SelectionEnd;
+            _moveOrigin = _moveTarget == WaveformMoveTarget.Selection ? Math.Min(SelectionStart, SelectionEnd) : Regions![region].Start;
+            _moveDelta = 0;
+            _drag = DragMode.Move;
+            CaptureMouse();
+            SendMove(WaveformMovePhase.Started);
+            e.Handled = true;
+            return;
+        }
         _drag = DragMode.Select;
         CaptureMouse();
         SetCurrentValue(PlayheadProperty, Math.Clamp(_dragAnchorSample, 0, Source.Length));
@@ -440,6 +544,17 @@ public class WaveformDisplay : FrameworkElement
         base.OnMouseMove(e);
         if (_drag == DragMode.None || Source == null) return;
         var p = e.GetPosition(this);
+        if (_drag == DragMode.Move)
+        {
+            double delta = Math.Max(Math.Round(SampleOf(p.X) - _dragAnchorSample), -_moveOrigin);
+            if (delta != _moveDelta)
+            {
+                _moveDelta = delta;
+                ShiftSelection(delta);
+                SendMove(WaveformMovePhase.Moving);
+            }
+            return;
+        }
         if (_drag == DragMode.Select && Math.Abs(p.X - _dragStartPoint.X) >= 3)
         {
             double cur = Math.Clamp(SampleOf(p.X), 0, Source.Length);
@@ -457,10 +572,53 @@ public class WaveformDisplay : FrameworkElement
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
+        if (_drag == DragMode.Move)
+        {
+            _drag = DragMode.None;   // before releasing the capture, so the lost capture does not cancel the move
+            ReleaseMouseCapture();
+            SendMove(WaveformMovePhase.Completed);
+            return;
+        }
         if (_drag != DragMode.None)
         {
             _drag = DragMode.None;
             ReleaseMouseCapture();
+        }
+    }
+
+    protected override void OnLostMouseCapture(MouseEventArgs e)
+    {
+        base.OnLostMouseCapture(e);
+        if (_drag == DragMode.Move)
+        {
+            CancelMove();
+        }
+    }
+
+    private void CancelMove()
+    {
+        _drag = DragMode.None;
+        _moveDelta = 0;
+        ShiftSelection(0);
+        SendMove(WaveformMovePhase.Cancelled);
+    }
+
+    // Keeps a dragged selection under the pointer (the host moves the audio inside it).
+    private void ShiftSelection(double delta)
+    {
+        if (_moveTarget == WaveformMoveTarget.Selection && !double.IsNaN(_moveSelectionStart))
+        {
+            SetCurrentValue(SelectionStartProperty, _moveSelectionStart + delta);
+            SetCurrentValue(SelectionEndProperty, _moveSelectionEnd + delta);
+        }
+    }
+
+    private void SendMove(WaveformMovePhase phase)
+    {
+        var request = new WaveformMoveRequest(_moveTarget, _moveIndex, _moveDelta, phase);
+        if (MoveCommand is { } command && command.CanExecute(request))
+        {
+            command.Execute(request);
         }
     }
 
@@ -495,6 +653,9 @@ public class WaveformDisplay : FrameworkElement
             case Key.Home: SetView(0, span); break;
             case Key.End: SetView(Source.Length - span, span); break;
             case Key.D0: case Key.NumPad0: ZoomToFit(); break;
+            case Key.Escape when _drag == DragMode.Move:
+                ReleaseMouseCapture();   // cancels the move (OnLostMouseCapture)
+                break;
             case Key.Escape:
                 SetCurrentValue(SelectionStartProperty, double.NaN);
                 SetCurrentValue(SelectionEndProperty, double.NaN);

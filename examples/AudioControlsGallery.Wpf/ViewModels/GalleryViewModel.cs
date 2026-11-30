@@ -574,7 +574,50 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
     // ------------------------------------------------------------------ recording (Displays page)
 
     private IWaveformSource? _recording;
-    public IWaveformSource? Recording { get => _recording; private set { if (Set(ref _recording, value)) OnPropertyChanged(nameof(RecordingText)); } }
+    public IWaveformSource? Recording
+    {
+        get => _recording;
+        private set
+        {
+            if (Set(ref _recording, value))
+            {
+                OnPropertyChanged(nameof(RecordingText));
+                // Three demo regions over the capture, as a host's clips would be.
+                long n = value?.Length ?? 0;
+                WaveRegions = n == 0 ? Array.Empty<WaveformRegion>() :
+                    new[] { (0.05, 0.25), (0.35, 0.55), (0.7, 0.9) }.Select(r => new WaveformRegion(Math.Round(r.Item1 * n), Math.Round(r.Item2 * n))).ToArray();
+            }
+        }
+    }
+
+    // ---- Waveform regions and move mode (the gallery moves only the regions; a host would move its audio) ----
+
+    private IReadOnlyList<WaveformRegion> _waveRegions = Array.Empty<WaveformRegion>();
+    private IReadOnlyList<WaveformRegion> _regionsAtStart = Array.Empty<WaveformRegion>();
+    private bool _isWaveMoveMode;
+    private RelayCommand? _waveMoveCommand;
+
+    public IReadOnlyList<WaveformRegion> WaveRegions { get => _waveRegions; private set => Set(ref _waveRegions, value); }
+
+    public bool IsWaveMoveMode { get => _isWaveMoveMode; set => Set(ref _isWaveMoveMode, value); }
+
+    /// <summary>Moves the dragged region, or every region inside the dragged selection.</summary>
+    public RelayCommand WaveMoveCommand => _waveMoveCommand ??= new RelayCommand(p =>
+    {
+        var request = (WaveformMoveRequest)p!;
+        if (request.Phase == WaveformMovePhase.Started)
+        {
+            _regionsAtStart = WaveRegions;
+        }
+        double delta = request.Phase == WaveformMovePhase.Cancelled ? 0 : request.Delta;
+        double selA = Math.Min(SelectionStart, SelectionEnd) - (request.Target == WaveformMoveTarget.Selection ? request.Delta : 0);
+        double selB = Math.Max(SelectionStart, SelectionEnd) - (request.Target == WaveformMoveTarget.Selection ? request.Delta : 0);
+        WaveRegions = _regionsAtStart.Select((r, i) =>
+            (request.Target == WaveformMoveTarget.Region && i == request.RegionIndex) ||
+            (request.Target == WaveformMoveTarget.Selection && r.Start >= selA && r.End <= selB)
+                ? r with { Start = r.Start + delta, End = r.End + delta, IsHighlighted = request.Phase is WaveformMovePhase.Started or WaveformMovePhase.Moving }
+                : r).ToArray();
+    });
     public string RecordingText => Recording == null ? "No capture yet" :
         $"{(double)Recording.Length / Recording.SampleRate:0.0} s · {Recording.ChannelCount} ch · {Recording.SampleRate / 1000.0:0.#} kHz";
 

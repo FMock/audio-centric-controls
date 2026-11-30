@@ -163,7 +163,7 @@ A `ToggleButton`, so `IsChecked`, `Command`, `Click` and keyboard support work a
 | `ActualState` [null] | The engine's **result**; the lamp follows it when set |
 | `Status` [Ready] | `Pending` (amber) or `Fault` (lamp off) |
 | `OnLabel` ["ON"], `OffLabel` [""], `LampColor`, `ShowPowerIcon` | Appearance |
-| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown) and `Folder`. Give an icon button an `AutomationProperties.Name` and a tooltip |
+| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool) and `Scissors` (cut). Give an icon button an `AutomationProperties.Name` and a tooltip |
 
 ```xml
 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="40" Height="40" Glyph="{x:Static acc:ConsoleGlyphs.Load}"
@@ -268,8 +268,10 @@ Faceted jewel pilot light in a metal bezel. It is dark and faceted when off. Whe
 | `VisibleStartSample`, `VisibleEndSample` (two-way) | View range; end ≤ start shows everything |
 | `Playhead` [NaN], `SelectionStart`, `SelectionEnd` (two-way) | Transport overlay; NaN hides |
 | `AmplitudeScale` [1], `ShowRuler` [true], `TraceColor` | Display |
+| `Regions` [null] | `WaveformRegion(Start, End, IsHighlighted)` list, in samples: outlined blocks over the trace (a track's clips), later ones on top. A double-click on a region selects it |
+| `IsMoveMode` [false], `MoveCommand` | Move mode: the pointer is a hand; dragging inside the selection, or on a region, sends `WaveformMoveRequest(Target, RegionIndex, Delta, Phase)` to the command (`Started`, `Moving`, `Completed`, or `Cancelled` on Esc). `Delta` is whole samples from the start of the gesture and never moves the target before 0. The host moves its data; the display moves its own selection along. Elsewhere the mouse selects as usual |
 
-Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`. Mouse: click places the playhead, drag selects, the wheel zooms at the pointer, Shift+wheel or right-drag scrolls, Ctrl+wheel zooms the amplitude. Keys: arrows, +/−, Home/End, 0, Esc.
+Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`, `RegionIndexAt(sample)`, `IsInSelection(sample)`. Mouse: click places the playhead, drag selects, the wheel zooms at the pointer, Shift+wheel or right-drag scrolls, Ctrl+wheel zooms the amplitude. Keys: arrows, +/−, Home/End, 0, Esc.
 
 ```xml
 <acc:WaveformDisplay Height="240" Source="{Binding Recording}" Playhead="{Binding Playhead}"

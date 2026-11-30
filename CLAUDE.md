@@ -70,6 +70,7 @@ Add every new control to the gallery as soon as it works. Register a page in `Ma
 - 0.4.0: icon-only switches. `IlluminatedToggle.Glyph` (SquareCap and PushButton) and the `ConsoleGlyphs` presets (`Load`, `Export`, `Tape`, `Folder`), shown in the gallery's Illuminated switches section. Loki's LOAD and MIXDOWN buttons use them.
 - 0.5.0: `CorrelationMeter.MonoLampColor` (default amber, unchanged look) so the meter's MONO lamp can match a host's own mono switch. Loki sets it to blue on both MONO switches.
 - 0.6.0: `TransportButton` (`Function`: play, stop, record, pause, rewind, fast forward, return to zero; `TransportStyle`: `IlluminatedSquare`, `PianoKey`, `Bakelite`, `FeatherTouch`, each modelled on an era of tape transport) and the filled `TransportGlyphs`. Shown in the gallery's Tape transport section (Inputs page). Loki's transport uses them.
+- 0.7.0: `WaveformDisplay` regions and move mode: `Regions` (`WaveformRegion`, outlined blocks; double-click selects one), `IsMoveMode` (hand pointer) and `MoveCommand` (`WaveformMoveRequest`: drag the selection or a region; Started/Moving/Completed/Cancelled), `RegionIndexAt`, `IsInSelection`. `ConsoleGlyphs.Hand` and `Scissors`. Shown in the gallery's waveform section. Loki's clip editing uses them.
 
 ## Roadmap status
 
