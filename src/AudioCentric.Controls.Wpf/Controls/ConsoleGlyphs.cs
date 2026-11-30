@@ -26,6 +26,20 @@ public static class ConsoleGlyphs
         "M5.5,11 A2.5,2.5 0 1 1 10.5,11 A2.5,2.5 0 1 1 5.5,11 Z M13.5,11 A2.5,2.5 0 1 1 18.5,11 A2.5,2.5 0 1 1 13.5,11 Z " +
         "M10.5,9.5 L13.5,9.5 M10.5,12.5 L13.5,12.5 M6.5,19 L8,15.5 L16,15.5 L17.5,19");
 
+    /// <summary>
+    /// An open hand (the move tool: grab audio and drag it): four fingers, the thumb out to the left, the heel of the palm
+    /// below.
+    /// </summary>
+    public static Geometry Hand { get; } = Make(
+        "M8,13 L8,6 Q8,4.6 9.25,4.6 Q10.5,4.6 10.5,6 L10.5,11.5 M10.5,11 L10.5,4 Q10.5,2.6 11.75,2.6 Q13,2.6 13,4 L13,11 " +
+        "M13,11 L13,4.8 Q13,3.4 14.25,3.4 Q15.5,3.4 15.5,4.8 L15.5,11.5 M15.5,11.5 L15.5,7 Q15.5,5.6 16.75,5.6 Q18,5.6 18,7 " +
+        "L18,15 Q18,21.4 12.5,21.4 Q9.2,21.4 7.6,18.6 L4.6,13.4 Q3.9,12 5.1,11.3 Q6.3,10.7 7.1,11.8 L8,13");
+
+    /// <summary>Scissors (cut).</summary>
+    public static Geometry Scissors { get; } = Make(
+        "M4,7 A2.6,2.6 0 1 1 9.2,7 A2.6,2.6 0 1 1 4,7 Z M4,17 A2.6,2.6 0 1 1 9.2,17 A2.6,2.6 0 1 1 4,17 Z " +
+        "M8.6,8.4 L20,16.5 M8.6,15.6 L20,7.5");
+
     /// <summary>A folder (open a location).</summary>
     public static Geometry Folder { get; } = Make("M3,6 L9,6 L11,8 L21,8 L21,19 L3,19 Z");
 

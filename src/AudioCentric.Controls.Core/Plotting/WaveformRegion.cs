@@ -1,0 +1,44 @@
+namespace AudioCentric.Controls.Plotting;
+
+/// <summary>
+/// A region of a waveform, such as one clip of a track, drawn by <c>WaveformDisplay</c> as an outlined block over the
+/// trace. <see cref="Start"/> and <see cref="End"/> are in samples of the source. Later regions are on top.
+/// </summary>
+public sealed record WaveformRegion(double Start, double End, bool IsHighlighted = false)
+{
+    /// <summary>True when <paramref name="sample"/> lies in [<see cref="Start"/>, <see cref="End"/>).</summary>
+    public bool Contains(double sample) => sample >= Start && sample < End;
+}
+
+/// <summary>What a move gesture in <c>WaveformDisplay</c>'s move mode is dragging.</summary>
+public enum WaveformMoveTarget
+{
+    /// <summary>The selection (the pointer went down inside it): the host moves the audio inside it.</summary>
+    Selection,
+
+    /// <summary>One region (the topmost under the pointer), identified by its index in <c>Regions</c>.</summary>
+    Region,
+}
+
+/// <summary>The stage of a move gesture.</summary>
+public enum WaveformMovePhase
+{
+    /// <summary>The button went down on the target; <see cref="WaveformMoveRequest.Delta"/> is 0.</summary>
+    Started,
+
+    /// <summary>The pointer moved; <see cref="WaveformMoveRequest.Delta"/> is the offset from where it started.</summary>
+    Moving,
+
+    /// <summary>The button was released: place the target at the final offset.</summary>
+    Completed,
+
+    /// <summary>Esc or a lost capture: put the target back where it was.</summary>
+    Cancelled,
+}
+
+/// <summary>
+/// A move gesture sent to the host's <c>WaveformDisplay.MoveCommand</c>. <see cref="Delta"/> is a whole number of samples,
+/// measured from where the gesture started (not from the previous request), never moving the target before sample 0.
+/// The host moves its data; the display only reports the gesture (and shifts its own selection along).
+/// </summary>
+public sealed record WaveformMoveRequest(WaveformMoveTarget Target, int RegionIndex, double Delta, WaveformMovePhase Phase);
