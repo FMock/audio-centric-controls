@@ -41,6 +41,8 @@ Reset the lamp by clicking it, by calling `ResetOverload()`, or with `AnalogMete
                  IsOverloaded="{Binding OverLeft}" IsOverloaded2="{Binding OverRight}" />
 ```
 
+`MeterType="GainReduction"` (0.8.0) is the gain-reduction meter of a compressor: 0 dB at rest on the right, swinging left to −20 dB, spread out near 0 (`ScalePresets.GainReduction`). Pass the reduction as a negative number (6 dB of reduction = −6).
+
 ## LedBarMeter
 
 Console LED bar for one or two channels, with a clip LED.
@@ -163,7 +165,7 @@ A `ToggleButton`, so `IsChecked`, `Command`, `Click` and keyboard support work a
 | `ActualState` [null] | The engine's **result**; the lamp follows it when set |
 | `Status` [Ready] | `Pending` (amber) or `Fault` (lamp off) |
 | `OnLabel` ["ON"], `OffLabel` [""], `LampColor`, `ShowPowerIcon` | Appearance |
-| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool) and `Scissors` (cut). Give an icon button an `AutomationProperties.Name` and a tooltip |
+| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool), `Scissors` (cut), `Close` (an X), `Power` (active / in, the IEC standby symbol) and `Flatten` (reset to flat). Give an icon button an `AutomationProperties.Name` and a tooltip |
 
 ```xml
 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="40" Height="40" Glyph="{x:Static acc:ConsoleGlyphs.Load}"
@@ -325,6 +327,7 @@ A DC bin is shown as a separate readout, because 0 Hz has no place on a log axis
 | `SelectedBandIndex` [−1] (two-way), `IsEditable` [true] | Selection and editing |
 | `BandChangeCommand`, `BandChangeRequested` event | Receive `EqBandChangeRequest`s (see [host-integration.md](host-integration.md#parameters-requests-and-acknowledgement)) |
 | `TraceColor`, `OverlayColor`, `PhaseColor` | Appearance |
+| `BandColors` [null] | A colour per band handle, by index (e.g. to match colour-coded gain knobs); otherwise the built-in palette (`DefaultBandColor`) |
 
 Mouse: drag a handle (frequency and gain), wheel for Q, double-click to zero the gain, right-click to bypass. Keys: 1–9 select a band, ←/→ frequency (Shift for fine), ↑/↓ gain, PgUp/PgDn Q, Space bypass, 0 zero gain. `RequestBandChange(index, band)` sends the same request from code.
 

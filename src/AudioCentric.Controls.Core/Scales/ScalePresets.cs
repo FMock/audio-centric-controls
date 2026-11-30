@@ -127,6 +127,30 @@ public static class ScalePresets
         Zones = new[] { new ScaleZone(-3, 0, ZoneKind.Danger) },
     };
 
+    /// <summary>
+    /// Gain reduction of a compressor or limiter: 0 dB at the right (the needle rests there with no reduction) to −20 dB
+    /// at the left, spread out near 0 where most of the work happens, as on the gain-reduction meters of 1960s–70s studio
+    /// compressors. The host passes the reduction as a negative number (6 dB of reduction = −6).
+    /// </summary>
+    public static ScaleDefinition GainReduction { get; } = new()
+    {
+        Minimum = -20,
+        Maximum = 0,
+        Mapping = new PiecewiseLinearMapping(new (double, double)[]
+        {
+            (-20, 0.00), (-10, 0.30), (-7, 0.42), (-5, 0.52), (-3, 0.65), (-2, 0.73), (-1, 0.84), (0, 1.00),
+        }),
+        Title = "GR",
+        Caption = "dB",
+        Unit = MeasurementUnit.Db,
+        MajorTicks = new ScaleTick[]
+        {
+            new(-20, "20"), new(-10, "10"), new(-7, "7"), new(-5, "5"), new(-3, "3"), new(-2, "2"), new(-1, "1"), new(0, "0"),
+        },
+        MinorTicks = new[] { -15.0, -8.5, -6.0, -4.0, -2.5, -1.5, -0.5 },
+        Zones = new[] { new ScaleZone(-20, -10, ZoneKind.Danger) },
+    };
+
     /// <summary>LED peak thresholds from the design reference: amber above −12, red above −3 dBFS.</summary>
     public static LedScaleDefinition LedPeak { get; } =
         new(new[] { -60.0, -50, -40, -30, -24, -18, -12, -9, -6, -3, 0 }, -12.5, -3.5);

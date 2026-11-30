@@ -82,6 +82,14 @@ public class FrequencyResponseGraph : FrameworkElement
     public static readonly DependencyProperty BandsProperty = DependencyProperty.Register(
         nameof(Bands), typeof(IReadOnlyList<EqBand>), typeof(FrequencyResponseGraph), new FrameworkPropertyMetadata(null, (d, _) => ((FrequencyResponseGraph)d).DrawHandles()));
 
+    /// <summary>
+    /// Colour of each band's handle, by index (e.g. to match colour-coded gain knobs). Null, or an index past the end,
+    /// uses the built-in palette (<see cref="DefaultBandColor"/>).
+    /// </summary>
+    public IReadOnlyList<Color>? BandColors { get => (IReadOnlyList<Color>?)GetValue(BandColorsProperty); set => SetValue(BandColorsProperty, value); }
+    public static readonly DependencyProperty BandColorsProperty = DependencyProperty.Register(
+        nameof(BandColors), typeof(IReadOnlyList<Color>), typeof(FrequencyResponseGraph), new FrameworkPropertyMetadata(null, (d, _) => ((FrequencyResponseGraph)d).DrawHandles()));
+
     public int SelectedBandIndex { get => (int)GetValue(SelectedBandIndexProperty); set => SetValue(SelectedBandIndexProperty, value); }
     public static readonly DependencyProperty SelectedBandIndexProperty = DependencyProperty.Register(
         nameof(SelectedBandIndex), typeof(int), typeof(FrequencyResponseGraph),
@@ -523,7 +531,11 @@ public class FrequencyResponseGraph : FrameworkElement
         }
     }
 
-    private static Color BandColor(int i) => BandPalette[i % BandPalette.Length];
+    /// <summary>The colour a band's handle gets: from <see cref="BandColors"/> if set, else the built-in palette.</summary>
+    public Color BandColor(int i) => BandColors is { } colors && i >= 0 && i < colors.Count ? colors[i] : DefaultBandColor(i);
+
+    /// <summary>The built-in palette: red, amber, lime, cyan, violet, pink, mint, white, repeating.</summary>
+    public static Color DefaultBandColor(int i) => BandPalette[((i % BandPalette.Length) + BandPalette.Length) % BandPalette.Length];
 
     // ---------------------------------------------------------------- input
 

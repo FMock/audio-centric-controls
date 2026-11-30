@@ -219,10 +219,16 @@
                                                        Glyph="{x:Static acc:ConsoleGlyphs.Export}" ToolTip="Export" AutomationProperties.Name="Export" />
                                 <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
                                                        Glyph="{x:Static acc:ConsoleGlyphs.Folder}" ToolTip="Folder (latching)" AutomationProperties.Name="Folder" />
-                                <acc:IlluminatedToggle Mode="Momentary" LampColor="#FFE8C77A" Glyph="{x:Static acc:ConsoleGlyphs.Tape}"
+                                <acc:IlluminatedToggle Mode="Momentary" LampColor="#FFE8C77A" Glyph="{x:Static acc:ConsoleGlyphs.Tape}" Margin="0,0,6,0"
                                                        ToolTip="Mix down (push button)" AutomationProperties.Name="Mix down, push button" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="44" Height="44" LampColor="#FF6CE04A" Margin="0,0,6,0" IsChecked="True"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Power}" ToolTip="Active (latching)" AutomationProperties.Name="Active" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Flatten}" ToolTip="Flatten" AutomationProperties.Name="Flatten" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFE8C77A"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Close}" ToolTip="Close" AutomationProperties.Name="Close" /> 
                             </StackPanel>
-                            <TextBlock Text="Glyph · Load, Tape, Export, Folder" Style="{StaticResource Caption}" Margin="0,6,0,0" />
+                            <TextBlock Text="Glyph · Load, Tape, Export, Folder, Power, Flatten, Close" Style="{StaticResource Caption}" Margin="0,6,0,0" />
                         </StackPanel>
                     </WrapPanel>
                 </StackPanel>

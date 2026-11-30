@@ -19,6 +19,8 @@ public enum AnalogMeterType
     PeakPcm,
     TruePeak,
     Rms,
+    /// <summary>Gain reduction of a compressor: 0 dB at rest on the right, swinging left to −20 dB (<c>ScalePresets.GainReduction</c>).</summary>
+    GainReduction,
 }
 
 /// <summary>
@@ -262,6 +264,7 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
         AnalogMeterType.PeakPcm => ScalePresets.PeakDbfsPcm,
         AnalogMeterType.TruePeak => ScalePresets.TruePeakDbtp,
         AnalogMeterType.Rms => ScalePresets.RmsDbfs,
+        AnalogMeterType.GainReduction => ScalePresets.GainReduction,
         _ => ScalePresets.Vu,
     };
 

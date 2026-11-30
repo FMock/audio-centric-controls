@@ -71,6 +71,9 @@ Add every new control to the gallery as soon as it works. Register a page in `Ma
 - 0.5.0: `CorrelationMeter.MonoLampColor` (default amber, unchanged look) so the meter's MONO lamp can match a host's own mono switch. Loki sets it to blue on both MONO switches.
 - 0.6.0: `TransportButton` (`Function`: play, stop, record, pause, rewind, fast forward, return to zero; `TransportStyle`: `IlluminatedSquare`, `PianoKey`, `Bakelite`, `FeatherTouch`, each modelled on an era of tape transport) and the filled `TransportGlyphs`. Shown in the gallery's Tape transport section (Inputs page). Loki's transport uses them.
 - 0.7.0: `WaveformDisplay` regions and move mode: `Regions` (`WaveformRegion`, outlined blocks; double-click selects one), `IsMoveMode` (hand pointer) and `MoveCommand` (`WaveformMoveRequest`: drag the selection or a region; Started/Moving/Completed/Cancelled), `RegionIndexAt`, `IsInSelection`. `ConsoleGlyphs.Hand` and `Scissors`. Shown in the gallery's waveform section. Loki's clip editing uses them.
+- 0.8.0: `AnalogMeterType.GainReduction` and `ScalePresets.GainReduction` (a compressor's GR meter: 0 dB at rest on the right, −20 dB at the left). Shown on the gallery's Meters page. Loki's compressor uses it.
+- 0.9.0: `ConsoleGlyphs.Close`, `Power` and `Flatten`, shown in the gallery's glyph row. Loki's effect windows use them instead of text buttons.
+- 0.10.0: `FrequencyResponseGraph.BandColors` (a colour per band handle, so handles can match colour-coded knobs; `BandColor(i)`, `DefaultBandColor(i)`). Loki's EQ uses it.
 
 ## Roadmap status
 
