@@ -43,6 +43,8 @@ Reset the lamp by clicking it, by calling `ResetOverload()`, or with `AnalogMete
 
 `MeterType="GainReduction"` (0.8.0) is the gain-reduction meter of a compressor: 0 dB at rest on the right, swinging left to −20 dB, spread out near 0 (`ScalePresets.GainReduction`). Pass the reduction as a negative number (6 dB of reduction = −6).
 
+`MeterType="Loudness"` (0.11.0) reads LUFS, −40…0, with the −23 and −14 delivery targets marked (`ScalePresets.Loudness`). A loudness meter already integrates, so use `NeedleDynamics="None"`.
+
 ## LedBarMeter
 
 Console LED bar for one or two channels, with a clip LED.
@@ -272,6 +274,7 @@ Faceted jewel pilot light in a metal bezel. It is dark and faceted when off. Whe
 | `AmplitudeScale` [1], `ShowRuler` [true], `TraceColor` | Display |
 | `Regions` [null] | `WaveformRegion(Start, End, IsHighlighted)` list, in samples: outlined blocks over the trace (a track's clips), later ones on top. A double-click on a region selects it |
 | `IsMoveMode` [false], `MoveCommand` | Move mode: the pointer is a hand; dragging inside the selection, or on a region, sends `WaveformMoveRequest(Target, RegionIndex, Delta, Phase)` to the command (`Started`, `Moving`, `Completed`, or `Cancelled` on Esc). `Delta` is whole samples from the start of the gesture and never moves the target before 0. The host moves its data; the display moves its own selection along. Elsewhere the mouse selects as usual |
+| `RegionToggleCommand` [null] | Receives the index of a Ctrl+clicked region (0.11.0), so a host can offer a selection of several regions and show it with `IsHighlighted`. The playhead and sample selection are unchanged. `RequestRegionToggle(sample)` does the same from code |
 
 Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`, `RegionIndexAt(sample)`, `IsInSelection(sample)`. Mouse: click places the playhead, drag selects, the wheel zooms at the pointer, Shift+wheel or right-drag scrolls, Ctrl+wheel zooms the amplitude. Keys: arrows, +/−, Home/End, 0, Esc.
 
@@ -308,11 +311,63 @@ Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`, `Region
 | `AveragingTime` [0] | Display-only exponential averaging in the power domain (seconds) |
 | `IsPeakHoldEnabled` [true], `PeakHoldSeconds` [1.5], `PeakDecayDbPerSecond` [20] | Amber held peaks (`ResetPeaks()`) |
 | `TraceColor`, `PeakColor` | Appearance |
+| `Overlays` [null] | `SpectrumOverlay(Name, Spectrum, Color, IsDashed)` list (0.11.0): spectra drawn over the live one, exactly as supplied. The cursor readout adds each one's level and the difference (live minus overlay). Replace the list to change it |
+| `Markers` [null] | `SpectrumMarker(FrequencyHz, Label, Color)` list (0.11.0), e.g. the strongest peaks. Replace the list to change it |
+| `IsFrequencySelectable` [false], `SelectedFrequency` [NaN] (two-way) | Click or drag on the plot to pick a frequency (0.11.0). NaN = none |
 
 A DC bin is shown as a separate readout, because 0 Hz has no place on a log axis. Hover for a frequency and level readout.
 
 ```xml
 <acc:SpectrumAnalyzer Height="300" Spectrum="{Binding Spectrum}" DisplayMode="Bars" BandsPerOctave="3" AveragingTime="0.25" />
+```
+
+## Spectrogram
+
+Scrolling spectrogram (0.11.0): time from left to right (now), frequency upwards, level as brightness.
+
+| Property | Meaning |
+|---|---|
+| `Spectrum` | The newest `SpectrumSnapshot`. The picture scrolls by the time since the previous one (`StartSample`), so the time axis is right at any frame rate. A frame that is not later than the previous one adds one column |
+| `TimeSpanSeconds` [10] | Time across the whole width |
+| `MinimumFrequency` [20], `MaximumFrequency` [20000], `FrequencyScale` [Logarithmic] | As for `SpectrumAnalyzer` |
+| `MaximumDb` [−10], `DisplayRangeDb` [80] | Levels of the brightest colour, and the range down to the darkest. They apply to new columns |
+| `Palette` [Phosphor] | `Phosphor` (green screen) or `Ember` |
+
+`Clear()` empties the picture. Changing an axis, the palette or the size clears it too. Hover for a frequency and time readout.
+
+```xml
+<acc:Spectrogram Height="240" Spectrum="{Binding Spectrum}" TimeSpanSeconds="8" />
+```
+
+## Goniometer
+
+Stereo vectorscope on a round green tube (0.11.0). Mono draws a vertical line, antiphase a horizontal one, left alone leans to the upper left.
+
+| Property | Meaning |
+|---|---|
+| `Samples` | The newest `StereoSnapshot` (10–40 ms of left and right samples); null clears the screen |
+| `IsAutoScaled` [true], `Zoom` [1] | Scales to the signal's peak, or uses a fixed magnification |
+| `Persistence` [5] | Blocks that stay visible, the newest included |
+| `TraceColor` | Appearance |
+
+```xml
+<acc:Goniometer Width="260" Height="260" Samples="{Binding StereoBlock}" />
+```
+
+## SegmentDisplay
+
+Alphanumeric 14-segment readout in the style of late-1970s and 1980s fluorescent displays (0.11.0).
+
+| Property | Meaning |
+|---|---|
+| `Text` | Digits, letters (as capitals) and `− + . / % # * = _ °`; anything else is blank. A full stop shares the cell before it |
+| `CellCount` [6] | Fixed number of cells, so the width does not change with the text. 0 = as many as needed |
+| `Label`, `Unit` | Legend above the characters, and the unit at the right |
+| `AlignRight` [true] | Where short text goes |
+| `SegmentColor` | Colour of the lit segments |
+
+```xml
+<acc:SegmentDisplay Height="74" Label="INTEGRATED" Text="-14.2" Unit="LUFS" />
 ```
 
 ## FrequencyResponseGraph
@@ -328,6 +383,7 @@ A DC bin is shown as a separate readout, because 0 Hz has no place on a log axis
 | `BandChangeCommand`, `BandChangeRequested` event | Receive `EqBandChangeRequest`s (see [host-integration.md](host-integration.md#parameters-requests-and-acknowledgement)) |
 | `TraceColor`, `OverlayColor`, `PhaseColor` | Appearance |
 | `BandColors` [null] | A colour per band handle, by index (e.g. to match colour-coded gain knobs); otherwise the built-in palette (`DefaultBandColor`) |
+| `BandLabels` [null] | A short label per band handle, by index (0.11.0), e.g. "HP"; otherwise its number |
 
 Mouse: drag a handle (frequency and gain), wheel for Q, double-click to zero the gain, right-click to bypass. Keys: 1–9 select a band, ←/→ frequency (Shift for fine), ↑/↓ gain, PgUp/PgDn Q, Space bypass, 0 zero gain. `RequestBandChange(index, band)` sends the same request from code.
 

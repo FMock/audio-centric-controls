@@ -18,6 +18,22 @@ public enum SpectrumDisplayMode
 }
 
 /// <summary>
+/// Another spectrum drawn over the live one for comparison: a stored snapshot, or the signal before processing. It is
+/// shown exactly as supplied, without averaging or peak hold.
+/// </summary>
+/// <param name="Name">Name in the cursor readout.</param>
+/// <param name="Spectrum">The spectrum, in the same unit as the live one.</param>
+/// <param name="Color">Colour of its line.</param>
+/// <param name="IsDashed">Draws a dashed line.</param>
+public sealed record SpectrumOverlay(string Name, SpectrumSnapshot Spectrum, Color Color, bool IsDashed = false);
+
+/// <summary>A labelled frequency: a tick at the top of the plot with a faint line below it.</summary>
+/// <param name="FrequencyHz">Where it is.</param>
+/// <param name="Label">A short label, e.g. "1" or "H2".</param>
+/// <param name="Color">Its colour.</param>
+public sealed record SpectrumMarker(double FrequencyHz, string Label, Color Color);
+
+/// <summary>
 /// FFT spectrum analyzer display. The host's analysis provider supplies <see cref="SpectrumSnapshot"/> frames (framing,
 /// windowing, FFT and calibration are its job). The control handles the axes, the reduction of bins to pixel columns or
 /// fractional-octave bands, optional display averaging, visual peak hold and the cursor readout. It never touches audio.
@@ -31,12 +47,14 @@ public class SpectrumAnalyzer : FrameworkElement, IRenderTickable
     private readonly VisualCollection _children;
     private readonly DrawingVisual _static = new();
     private readonly DrawingVisual _data = new();
+    private readonly DrawingVisual _compare = new();
     private readonly DrawingVisual _overlay = new();
     private readonly DrawingVisual _glass = new();
 
     private Size _size;
     private Rect _screen, _plot;
     private FrequencyAxis _axis = new(20, 20000);
+    private readonly Dictionary<SpectrumSnapshot, double[]> _compareLevels = new(ReferenceEqualityComparer.Instance);
     private FrequencyBand[] _bands = Array.Empty<FrequencyBand>();
     private double[] _live = Array.Empty<double>(), _shown = Array.Empty<double>(), _peak = Array.Empty<double>(), _peakTimer = Array.Empty<double>();
     private bool _hasData;
@@ -51,7 +69,7 @@ public class SpectrumAnalyzer : FrameworkElement, IRenderTickable
 
     public SpectrumAnalyzer()
     {
-        _children = new VisualCollection(this) { _static, _data, _overlay, _glass };
+        _children = new VisualCollection(this) { _static, _data, _compare, _overlay, _glass };
         Loaded += (_, _) => { if (!_registered) { _registered = true; RenderScheduler.Register(this); } };
         Unloaded += (_, _) => { if (_registered) { _registered = false; RenderScheduler.Unregister(this); } };
     }
@@ -128,7 +146,31 @@ public class SpectrumAnalyzer : FrameworkElement, IRenderTickable
     public static readonly DependencyProperty PeakColorProperty = DependencyProperty.Register(
         nameof(PeakColor), typeof(Color), typeof(SpectrumAnalyzer), new FrameworkPropertyMetadata(PlotArt.Amber, (d, _) => ((SpectrumAnalyzer)d).DrawData()));
 
+    /// <summary>Spectra to compare with the live one. The host replaces the whole list to change it.</summary>
+    public IReadOnlyList<SpectrumOverlay>? Overlays { get => (IReadOnlyList<SpectrumOverlay>?)GetValue(OverlaysProperty); set => SetValue(OverlaysProperty, value); }
+    public static readonly DependencyProperty OverlaysProperty = DependencyProperty.Register(
+        nameof(Overlays), typeof(IReadOnlyList<SpectrumOverlay>), typeof(SpectrumAnalyzer), new FrameworkPropertyMetadata(null, (d, _) => ((SpectrumAnalyzer)d).DrawCompare()));
+
+    /// <summary>Labelled frequencies, such as the strongest peaks. The host replaces the whole list to change it.</summary>
+    public IReadOnlyList<SpectrumMarker>? Markers { get => (IReadOnlyList<SpectrumMarker>?)GetValue(MarkersProperty); set => SetValue(MarkersProperty, value); }
+    public static readonly DependencyProperty MarkersProperty = DependencyProperty.Register(
+        nameof(Markers), typeof(IReadOnlyList<SpectrumMarker>), typeof(SpectrumAnalyzer), new FrameworkPropertyMetadata(null, (d, _) => ((SpectrumAnalyzer)d).DrawCompare()));
+
+    /// <summary>Lets the user pick <see cref="SelectedFrequency"/> by clicking or dragging on the plot. Default false.</summary>
+    public bool IsFrequencySelectable { get => (bool)GetValue(IsFrequencySelectableProperty); set => SetValue(IsFrequencySelectableProperty, value); }
+    public static readonly DependencyProperty IsFrequencySelectableProperty = DependencyProperty.Register(
+        nameof(IsFrequencySelectable), typeof(bool), typeof(SpectrumAnalyzer), new FrameworkPropertyMetadata(false));
+
+    /// <summary>The picked frequency in Hz, shown as a bright line. NaN (the default) = none.</summary>
+    public double SelectedFrequency { get => (double)GetValue(SelectedFrequencyProperty); set => SetValue(SelectedFrequencyProperty, value); }
+    public static readonly DependencyProperty SelectedFrequencyProperty = DependencyProperty.Register(
+        nameof(SelectedFrequency), typeof(double), typeof(SpectrumAnalyzer),
+        new FrameworkPropertyMetadata(double.NaN, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((SpectrumAnalyzer)d).DrawCompare()));
+
     #endregion
+
+    /// <summary>Levels of an overlay as drawn: one per pixel column (Line) or per band (Bars).</summary>
+    public IReadOnlyList<double> OverlayLevels(SpectrumOverlay overlay) => LevelsOf(overlay.Spectrum);
 
     /// <summary>The axis currently drawn (range clipped to Nyquist).</summary>
     public FrequencyAxis Axis => _axis;
@@ -185,7 +227,9 @@ public class SpectrumAnalyzer : FrameworkElement, IRenderTickable
         Array.Fill(_shown, double.NaN);
         Array.Fill(_peak, double.NaN);
         _hasData = false;
+        _compareLevels.Clear();
         DrawStatic();
+        DrawCompare();
         if (Spectrum != null) Ingest(fresh: true);
         else { DrawData(); DrawOverlay(); }
     }
@@ -496,6 +540,86 @@ public class SpectrumAnalyzer : FrameworkElement, IRenderTickable
         ctx.LineTo(r.BottomLeft, false, false);
     }
 
+    // An overlay's levels, reduced in the same way as the live spectrum. They are kept until the geometry changes or the
+    // spectrum leaves the list, so stored snapshots are reduced only once.
+    private double[] LevelsOf(SpectrumSnapshot s)
+    {
+        if (_compareLevels.TryGetValue(s, out var levels)) return levels;
+        levels = new double[_live.Length];
+        if (DisplayMode == SpectrumDisplayMode.Bars)
+            SpectrumReducer.ToBands(s.Frequencies, s.LevelsDb, _bands, BandAggregation, s.NoiseBandwidthBins, _axis, levels);
+        else
+            SpectrumReducer.ToColumns(s.Frequencies, s.LevelsDb, _axis, levels);
+        return _compareLevels[s] = levels;
+    }
+
+    private void DrawCompare()
+    {
+        using var dc = _compare.RenderOpen();
+        if (_size.Width < 4 || _size.Height < 4 || _live.Length == 0) return;
+        double fs = FontSize, ppd = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var overlays = Overlays ?? Array.Empty<SpectrumOverlay>();
+        foreach (var stale in _compareLevels.Keys.Where(k => !overlays.Any(o => ReferenceEquals(o.Spectrum, k))).ToArray())
+            _compareLevels.Remove(stale);
+
+        dc.PushClip(new RectangleGeometry(new Rect(_plot.Left, _plot.Top - 2, _plot.Width, _plot.Height + 2)));
+        foreach (var overlay in overlays)
+        {
+            var levels = LevelsOf(overlay.Spectrum);
+            var line = new StreamGeometry();
+            using (var ctx = line.Open())
+            {
+                bool open = false;
+                for (int i = 0; i < levels.Length; i++)
+                {
+                    if (double.IsNaN(levels[i])) { open = false; continue; }
+                    double y = Y(levels[i]);
+                    // Bars mode draws a step across each band; Line mode draws one point per column.
+                    var (x0, x1) = DisplayMode == SpectrumDisplayMode.Bars
+                        ? BarExtent(i)
+                        : (_plot.Left + (i + 0.5) * _plot.Width / levels.Length, double.NaN);
+                    if (!open) { ctx.BeginFigure(new Point(x0, y), false, false); open = true; }
+                    else ctx.LineTo(new Point(x0, y), true, true);
+                    if (!double.IsNaN(x1)) ctx.LineTo(new Point(x1, y), true, true);
+                }
+            }
+            line.Freeze();
+            var pen = new Pen(VintageArt.Frozen(VintageArt.WithAlpha(overlay.Color, 0.95)), 1.3) { LineJoin = PenLineJoin.Round };
+            if (overlay.IsDashed) pen.DashStyle = new DashStyle(new double[] { 4, 3 }, 0);
+            pen.Freeze();
+            dc.DrawGeometry(null, pen, line);
+        }
+
+        double lastRight = double.NegativeInfinity;
+        foreach (var m in (Markers ?? Array.Empty<SpectrumMarker>()).OrderBy(m => m.FrequencyHz))
+        {
+            double u = _axis.ToNormalized(m.FrequencyHz);
+            if (!(u >= 0 && u <= 1)) continue;
+            double x = X(m.FrequencyHz);
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(m.Color, 0.3)), 1), new Point(x, _plot.Top), new Point(x, _plot.Bottom));
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(m.Color), 2), new Point(x, _plot.Top), new Point(x, _plot.Top + fs * 0.5));
+            var ft = VintageArt.Text(m.Label, fs * 0.95, VintageArt.Frozen(m.Color), FontWeights.Bold, ppd);
+            double left = Math.Clamp(x - ft.Width / 2, _plot.Left, Math.Max(_plot.Left, _plot.Right - ft.Width));
+            if (left < lastRight + 2) continue;   // the tick stays; its label would overlap the one before
+            dc.DrawText(ft, new Point(left, _plot.Top + fs * 0.5));
+            lastRight = left + ft.Width;
+        }
+
+        double selected = _axis.ToNormalized(SelectedFrequency);
+        if (selected >= 0 && selected <= 1)
+        {
+            double x = X(SelectedFrequency);
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Amber, 0.25)), 5), new Point(x, _plot.Top), new Point(x, _plot.Bottom));
+            dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(PlotArt.Amber), 1.4), new Point(x, _plot.Top), new Point(x, _plot.Bottom));
+        }
+        dc.Pop();
+        if (selected >= 0 && selected <= 1)
+        {
+            var ft = VintageArt.Text(FrequencyAxis.FormatHzWithUnit(SelectedFrequency), fs, VintageArt.Frozen(PlotArt.Amber), FontWeights.SemiBold, ppd);
+            PlotArt.DrawReadoutBox(dc, ft, new Point(X(SelectedFrequency) + 6, _plot.Bottom - ft.Height - 10), _plot);
+        }
+    }
+
     private void DrawOverlay()
     {
         using var dc = _overlay.RenderOpen();
@@ -554,8 +678,46 @@ public class SpectrumAnalyzer : FrameworkElement, IRenderTickable
             double x = DisplayMode == SpectrumDisplayMode.Bars ? X(hz) : c.X;
             dc.DrawLine(VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(120, 255, 255, 255)), 1), new Point(x, _plot.Top), new Point(x, _plot.Bottom));
             var ft = VintageArt.Text($"{FrequencyAxis.FormatHzWithUnit(hz)}   {FormatDb(level)} {unit}", fs, VintageArt.Frozen(Colors.White), FontWeights.SemiBold, ppd);
-            PlotArt.DrawReadoutBox(dc, ft, new Point(x + 8, _plot.Top + 6), _plot);
+            double boxTop = _plot.Top + fs * 2;
+            PlotArt.DrawReadoutBox(dc, ft, new Point(x + 8, boxTop), _plot);
+            // Under it, each overlay's level here and the live level minus it.
+            int index = DisplayMode == SpectrumDisplayMode.Bars
+                ? Array.FindIndex(_bands, b => hz >= b.Low && hz < b.High)
+                : Math.Clamp((int)((c.X - _plot.Left) / _plot.Width * _shown.Length), 0, _shown.Length - 1);
+            foreach (var o in Overlays ?? Array.Empty<SpectrumOverlay>())
+            {
+                if (index < 0) break;
+                boxTop += ft.Height + 6;
+                double other = LevelsOf(o.Spectrum)[index];
+                string delta = double.IsFinite(level) && double.IsFinite(other) ? $"   Δ {(level - other).ToString("+0.0;−0.0;0.0", ci)}" : "";
+                PlotArt.DrawReadoutBox(dc, VintageArt.Text($"{o.Name}   {FormatDb(other)}{delta}", fs, VintageArt.Frozen(o.Color), FontWeights.SemiBold, ppd),
+                    new Point(x + 8, boxTop), _plot);
+            }
         }
+    }
+
+    private void SelectFrequencyAt(Point p)
+    {
+        double u = Math.Clamp((p.X - _plot.Left) / _plot.Width, 0, 1);
+        SetCurrentValue(SelectedFrequencyProperty, _axis.FromNormalized(u));
+    }
+
+    protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonDown(e);
+        var p = e.GetPosition(this);
+        if (!IsFrequencySelectable || !_plot.Contains(p)) return;
+        CaptureMouse();
+        SelectFrequencyAt(p);
+        e.Handled = true;
+    }
+
+    protected override void OnMouseLeftButtonUp(MouseButtonEventArgs e)
+    {
+        base.OnMouseLeftButtonUp(e);
+        if (!IsMouseCaptured) return;
+        ReleaseMouseCapture();
+        e.Handled = true;
     }
 
     private static string FormatDb(double db) =>
@@ -565,6 +727,7 @@ public class SpectrumAnalyzer : FrameworkElement, IRenderTickable
     {
         base.OnMouseMove(e);
         _cursor = e.GetPosition(this);
+        if (IsMouseCaptured) SelectFrequencyAt(_cursor.Value);
         DrawOverlay();
     }
 

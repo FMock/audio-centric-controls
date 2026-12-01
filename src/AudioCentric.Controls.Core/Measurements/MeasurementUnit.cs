@@ -17,6 +17,8 @@ public enum MeasurementUnit
     Hz,
     /// <summary>Unitless linear value.</summary>
     Linear,
+    /// <summary>Loudness relative to full scale (ITU-R BS.1770).</summary>
+    Lufs,
 }
 
 public static class MeasurementUnitExtensions
@@ -29,6 +31,7 @@ public static class MeasurementUnitExtensions
         MeasurementUnit.Db => "dB",
         MeasurementUnit.Correlation => "",
         MeasurementUnit.Hz => "Hz",
+        MeasurementUnit.Lufs => "LUFS",
         _ => "",
     };
 }

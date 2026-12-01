@@ -31,6 +31,39 @@ public class WaveformRegionTests
         });
     }
 
+    private sealed class Recorder : ICommand
+    {
+        public List<object?> Received { get; } = new();
+        public bool Enabled { get; set; } = true;
+        public event EventHandler? CanExecuteChanged { add { } remove { } }
+        public bool CanExecute(object? parameter) => Enabled;
+        public void Execute(object? parameter) => Received.Add(parameter);
+    }
+
+    [Fact]
+    public void RegionToggleSendsTheTopmostRegionsIndex()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var command = new Recorder();
+            var w = new WaveformDisplay
+            {
+                Regions = new[] { new WaveformRegion(0, 1000), new WaveformRegion(500, 1500) },
+                SelectionStart = 10,
+                SelectionEnd = 20,
+            };
+            Assert.False(w.RequestRegionToggle(700));   // no command
+            w.RegionToggleCommand = command;
+            Assert.True(w.RequestRegionToggle(700));
+            Assert.True(w.RequestRegionToggle(100));
+            Assert.False(w.RequestRegionToggle(5000));  // no region there
+            command.Enabled = false;
+            Assert.False(w.RequestRegionToggle(700));
+            Assert.Equal(new object?[] { 1, 0 }, command.Received);
+            Assert.Equal((10.0, 20.0), (w.SelectionStart, w.SelectionEnd));
+        });
+    }
+
     [Fact]
     public void SelectionHitTestAndMoveModeCursor()
     {

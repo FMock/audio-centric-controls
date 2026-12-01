@@ -503,7 +503,8 @@ public class FrequencyResponseGraph : FrameworkElement
             {
                 dc.DrawEllipse(VintageArt.Frozen(Color.FromArgb(200, 0x08, 0x10, 0x0A)), VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(c, 0.6)), 1.6), p, r, r);
             }
-            var num = VintageArt.Text((i + 1).ToString(CultureInfo.InvariantCulture), r * 1.25,
+            string handle = BandLabel(i);
+            var num = VintageArt.Text(handle, r * (handle.Length > 1 ? 0.95 : 1.25),
                 VintageArt.Frozen(band.IsEnabled ? Color.FromRgb(0x10, 0x14, 0x10) : VintageArt.WithAlpha(c, 0.8)), FontWeights.Bold, ppd);
             VintageArt.DrawCenteredText(dc, num, p);
         }
@@ -518,9 +519,11 @@ public class FrequencyResponseGraph : FrameworkElement
                 EqBandType.HighShelf => "HIGH SHELF",
                 EqBandType.HighPass => "HIGH PASS",
                 EqBandType.LowPass => "LOW PASS",
+                EqBandType.BandPass => "BAND PASS",
+                EqBandType.Notch => "NOTCH",
                 _ => "PEAK",
             };
-            string text = $"{selected + 1} · {type}   {FrequencyAxis.FormatHzWithUnit(b.FrequencyHz)}"
+            string text = $"{BandLabel(selected)} · {type}   {FrequencyAxis.FormatHzWithUnit(b.FrequencyHz)}"
                 + (b.HasGain ? $"   {b.GainDb.ToString("+0.0;−0.0;0.0", ci)} dB" : "")
                 + $"   Q {b.Q.ToString("0.00", ci)}" + (b.IsEnabled ? "" : "   BYPASSED");
             var ft = VintageArt.Text(text, fs, VintageArt.Frozen(BandColor(selected)), FontWeights.SemiBold, ppd);
@@ -530,6 +533,18 @@ public class FrequencyResponseGraph : FrameworkElement
                 PlotArt.DrawReadoutBox(dc, ft, new Point(_plot.Right - ft.Width - 16, _plot.Top + 6), _plot);
         }
     }
+
+    /// <summary>
+    /// A short label per band handle, by index (e.g. "HP", "1", "LP"), to match a host's own switches. Without one, a
+    /// handle shows its number, starting at 1.
+    /// </summary>
+    public IReadOnlyList<string>? BandLabels { get => (IReadOnlyList<string>?)GetValue(BandLabelsProperty); set => SetValue(BandLabelsProperty, value); }
+    public static readonly DependencyProperty BandLabelsProperty = DependencyProperty.Register(
+        nameof(BandLabels), typeof(IReadOnlyList<string>), typeof(FrequencyResponseGraph), new FrameworkPropertyMetadata(null, (d, _) => ((FrequencyResponseGraph)d).DrawHandles()));
+
+    /// <summary>The label a band's handle gets: from <see cref="BandLabels"/> if set, else its number.</summary>
+    public string BandLabel(int i) =>
+        BandLabels is { } labels && i >= 0 && i < labels.Count ? labels[i] : (i + 1).ToString(CultureInfo.InvariantCulture);
 
     /// <summary>The colour a band's handle gets: from <see cref="BandColors"/> if set, else the built-in palette.</summary>
     public Color BandColor(int i) => BandColors is { } colors && i >= 0 && i < colors.Count ? colors[i] : DefaultBandColor(i);

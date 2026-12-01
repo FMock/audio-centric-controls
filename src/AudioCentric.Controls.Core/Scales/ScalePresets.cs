@@ -151,6 +151,29 @@ public static class ScalePresets
         Zones = new[] { new ScaleZone(-20, -10, ZoneKind.Danger) },
     };
 
+    /// <summary>
+    /// Loudness, −40…0 LUFS (ITU-R BS.1770), spread out from −24 to −8, where programmes are mixed and delivered. The
+    /// −23 (EBU R128 broadcast) and −14 (common for streaming) targets are marked. Red from −8 up: very loud.
+    /// </summary>
+    public static ScaleDefinition Loudness { get; } = new()
+    {
+        Minimum = -40,
+        Maximum = 0,
+        Mapping = new PiecewiseLinearMapping(new (double, double)[]
+        {
+            (-40, 0.00), (-30, 0.16), (-23, 0.38), (-18, 0.56), (-14, 0.71), (-8, 0.90), (0, 1.00),
+        }),
+        Title = "LOUDNESS",
+        Caption = "LUFS",
+        Unit = MeasurementUnit.Lufs,
+        MajorTicks = new ScaleTick[]
+        {
+            new(-40, "40"), new(-30, "30"), new(-23, "23"), new(-18, "18"), new(-14, "14"), new(-8, "8"), new(0, "0"),
+        },
+        MinorTicks = new[] { -35.0, -27.0, -25.0, -21.0, -20.0, -19.0, -17.0, -16.0, -15.0, -13.0, -12.0, -11.0, -10.0, -9.0, -4.0 },
+        Zones = new[] { new ScaleZone(-8, 0, ZoneKind.Danger) },
+    };
+
     /// <summary>LED peak thresholds from the design reference: amber above −12, red above −3 dBFS.</summary>
     public static LedScaleDefinition LedPeak { get; } =
         new(new[] { -60.0, -50, -40, -30, -24, -18, -12, -9, -6, -3, 0 }, -12.5, -3.5);
