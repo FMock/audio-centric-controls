@@ -129,6 +129,24 @@ public class WaveformDisplay : FrameworkElement
     public static readonly DependencyProperty MoveCommandProperty = DependencyProperty.Register(
         nameof(MoveCommand), typeof(ICommand), typeof(WaveformDisplay), new FrameworkPropertyMetadata(null));
 
+    /// <summary>
+    /// Receives the index (an <see cref="int"/>) of a region that was Ctrl+clicked, so the host can add it to a
+    /// selection of several regions or take it out (and show that with <see cref="WaveformRegion.IsHighlighted"/>). The
+    /// playhead and the sample selection stay as they are. When this is null, a Ctrl+click is an ordinary click.
+    /// </summary>
+    public ICommand? RegionToggleCommand { get => (ICommand?)GetValue(RegionToggleCommandProperty); set => SetValue(RegionToggleCommandProperty, value); }
+    public static readonly DependencyProperty RegionToggleCommandProperty = DependencyProperty.Register(
+        nameof(RegionToggleCommand), typeof(ICommand), typeof(WaveformDisplay), new FrameworkPropertyMetadata(null));
+
+    /// <summary>Sends the topmost region at <paramref name="sample"/> to <see cref="RegionToggleCommand"/>, as a Ctrl+click does; false if nothing was sent.</summary>
+    public bool RequestRegionToggle(double sample)
+    {
+        int index = RegionIndexAt(sample);
+        if (index < 0 || RegionToggleCommand is not { } command || !command.CanExecute(index)) return false;
+        command.Execute(index);
+        return true;
+    }
+
     /// <summary>Index in <see cref="Regions"/> of the topmost region at <paramref name="sample"/>, or −1.</summary>
     public int RegionIndexAt(double sample)
     {
@@ -493,6 +511,12 @@ public class WaveformDisplay : FrameworkElement
         if (Source == null) return;
         _dragStartPoint = e.GetPosition(this);
         _dragAnchorSample = SampleOf(_dragStartPoint.X);
+
+        if (Keyboard.Modifiers == ModifierKeys.Control && RequestRegionToggle(_dragAnchorSample))
+        {
+            e.Handled = true;
+            return;
+        }
 
         // Double-click on a region: select it.
         int region = RegionIndexAt(_dragAnchorSample);

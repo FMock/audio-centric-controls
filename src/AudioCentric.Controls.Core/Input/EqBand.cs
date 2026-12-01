@@ -8,6 +8,10 @@ public enum EqBandType
     HighShelf,
     HighPass,
     LowPass,
+    /// <summary>Passes only the band around the frequency (0 dB at its peak).</summary>
+    BandPass,
+    /// <summary>Removes the frequency itself and leaves the rest.</summary>
+    Notch,
 }
 
 /// <summary>
@@ -16,7 +20,7 @@ public enum EqBandType
 /// </summary>
 public sealed record EqBand(EqBandType Type, double FrequencyHz, double GainDb = 0, double Q = 0.707, bool IsEnabled = true)
 {
-    /// <summary>True when the band has a gain parameter (peaking and shelving filters). Pass filters only have frequency and Q.</summary>
+    /// <summary>True when the band has a gain parameter (peaking and shelving filters). Pass and notch filters only have frequency and Q.</summary>
     public bool HasGain => Type is EqBandType.Peaking or EqBandType.LowShelf or EqBandType.HighShelf;
 }
 

@@ -11,6 +11,12 @@ public sealed record SampleSnapshot(int SampleRate, int Channel, long StartSampl
 public sealed record TraceSnapshot(int SampleRate, long StartSample, float[] Samples);
 
 /// <summary>
+/// A block of synchronized left and right samples, oldest first, for a goniometer. <see cref="StartSample"/> is the
+/// absolute index of the first pair.
+/// </summary>
+public sealed record StereoSnapshot(int SampleRate, long StartSample, float[] Left, float[] Right);
+
+/// <summary>
 /// One analysed spectrum frame from the host's analysis provider: levels in dB (−∞ for silence) at ascending bin
 /// centre frequencies in Hz. A bin at 0 Hz is DC; logarithmic displays show it with a separate indicator.
 /// The metadata labels the display and lets band aggregation stay calibrated.

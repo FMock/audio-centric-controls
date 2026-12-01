@@ -202,6 +202,7 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
         if (DisplaysActive)
         {
             UpdateScope();
+            UpdateGoniometer();
             var spectrum = _engine.Spectrum.Latest;
             if (!ReferenceEquals(spectrum, Spectrum)) Spectrum = spectrum;
         }
@@ -431,6 +432,20 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
     private readonly float[][] _scopeL = new float[2][];
     private readonly float[][] _scopeR = new float[2][];
     private int _scopeFlip;
+
+    private StereoSnapshot? _stereoBlock;
+
+    /// <summary>The newest 20 ms of both channels, for the goniometer (Analysis page).</summary>
+    public StereoSnapshot? StereoBlock { get => _stereoBlock; private set => Set(ref _stereoBlock, value); }
+
+    private void UpdateGoniometer()
+    {
+        var history = _engine.History;
+        var l = new float[history.SampleRate / 50];
+        var r = new float[l.Length];
+        long start = history.CopyLatest(l, r);
+        StereoBlock = new StereoSnapshot(history.SampleRate, start, l, r);
+    }
 
     private void UpdateScope()
     {

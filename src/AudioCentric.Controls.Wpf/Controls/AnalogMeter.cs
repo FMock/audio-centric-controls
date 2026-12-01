@@ -21,6 +21,8 @@ public enum AnalogMeterType
     Rms,
     /// <summary>Gain reduction of a compressor: 0 dB at rest on the right, swinging left to −20 dB (<c>ScalePresets.GainReduction</c>).</summary>
     GainReduction,
+    /// <summary>Loudness in LUFS, −40 … 0 (<c>ScalePresets.Loudness</c>). The host's loudness meter already integrates, so use <c>NeedleDynamics="None"</c>.</summary>
+    Loudness,
 }
 
 /// <summary>
@@ -265,6 +267,7 @@ public class AnalogMeter : FrameworkElement, IRenderTickable
         AnalogMeterType.TruePeak => ScalePresets.TruePeakDbtp,
         AnalogMeterType.Rms => ScalePresets.RmsDbfs,
         AnalogMeterType.GainReduction => ScalePresets.GainReduction,
+        AnalogMeterType.Loudness => ScalePresets.Loudness,
         _ => ScalePresets.Vu,
     };
 
