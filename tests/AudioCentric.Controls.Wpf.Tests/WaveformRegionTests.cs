@@ -65,6 +65,65 @@ public class WaveformRegionTests
     }
 
     [Fact]
+    public void FadesAreFoundDrawnAndHaveHandlesWhileEdited()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            // Two clips crossfading over 20000–28000, with a fade at each outer end.
+            var regions = new[]
+            {
+                new WaveformRegion(2000, 28000)
+                {
+                    FadeIn = new WaveformFade(2000, 10000),
+                    FadeOut = new WaveformFade(20000, 28000, WaveformFadeCurve.EqualPower, IsCrossfade: true),
+                },
+                new WaveformRegion(20000, 46000)
+                {
+                    FadeIn = new WaveformFade(20000, 28000, WaveformFadeCurve.EqualPower, IsCrossfade: true),
+                    FadeOut = new WaveformFade(38000, 44000),
+                },
+            };
+            var w = new WaveformDisplay { Source = Source(), Regions = regions, ShowRuler = true };
+            RenderHelper.MaybeSave(RenderHelper.Render(w, new Size(960, 200), 144), "waveform-fades");
+
+            Assert.Equal(new WaveformFadeId(0, WaveformFadeSide.In), w.FadeAt(5000.0));
+            Assert.Null(w.FadeAt(10000.0));
+            Assert.Equal(new WaveformFadeId(1, WaveformFadeSide.In), w.FadeAt(24000.0));   // the topmost region's
+            Assert.Equal(new WaveformFadeId(1, WaveformFadeSide.Out), w.FadeAt(45000.0));  // the silent part after the fade
+            Assert.Null(w.FadeAt(47000.0));
+            Assert.Equal(new WaveformFadeId(0, WaveformFadeSide.In), w.FadeAt(new Point(100, 50)));   // sample 5000
+
+            Assert.Null(w.FadeHandleAt(40));
+            w.EditedFade = new WaveformFadeId(0, WaveformFadeSide.In);   // handles at 2000 and 10000: x = 40 and 200
+            Assert.Equal(WaveformFadeHandle.Start, w.FadeHandleAt(43));
+            Assert.Equal(WaveformFadeHandle.End, w.FadeHandleAt(194));
+            Assert.Null(w.FadeHandleAt(120));
+            RenderHelper.MaybeSave(RenderHelper.Render(w, new Size(960, 201), 144), "waveform-fade-edited");
+
+            w.EditedFade = new WaveformFadeId(0, WaveformFadeSide.Out);
+            RenderHelper.MaybeSave(RenderHelper.Render(w, new Size(960, 200), 144), "waveform-crossfade-edited");
+            w.Regions = new[] { new WaveformRegion(0, 100) };   // the fade is gone
+            Assert.Null(w.FadeHandleAt(40));
+            w.EditedFade = new WaveformFadeId(7, WaveformFadeSide.In);
+            RenderHelper.Render(w, new Size(300, 100));
+        });
+    }
+
+    [Fact]
+    public void FadeGainsFollowTheirCurveAndStayInRange()
+    {
+        var linear = new WaveformFade(100, 200);
+        Assert.Equal(0.25, linear.GainAt(125, WaveformFadeSide.In), 12);
+        Assert.Equal(0.75, linear.GainAt(125, WaveformFadeSide.Out), 12);
+        Assert.Equal((0.0, 1.0), (linear.GainAt(0, WaveformFadeSide.In), linear.GainAt(999, WaveformFadeSide.In)));
+        Assert.Equal((1.0, 0.0), (linear.GainAt(0, WaveformFadeSide.Out), linear.GainAt(999, WaveformFadeSide.Out)));
+        var power = new WaveformFade(100, 200, WaveformFadeCurve.EqualPower);
+        double a = power.GainAt(130, WaveformFadeSide.In), b = power.GainAt(130, WaveformFadeSide.Out);
+        Assert.Equal(1, a * a + b * b, 12);
+        Assert.Equal((0.0, 1.0), (new WaveformFade(5, 5).GainAt(4, WaveformFadeSide.In), new WaveformFade(5, 5).GainAt(5, WaveformFadeSide.In)));
+    }
+
+    [Fact]
     public void SelectionHitTestAndMoveModeCursor()
     {
         RenderHelper.RunSta(() =>

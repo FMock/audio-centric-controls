@@ -226,7 +226,13 @@
                                 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
                                                        Glyph="{x:Static acc:ConsoleGlyphs.Flatten}" ToolTip="Flatten" AutomationProperties.Name="Flatten" />
                                 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFE8C77A"
-                                                       Glyph="{x:Static acc:ConsoleGlyphs.Close}" ToolTip="Close" AutomationProperties.Name="Close" /> 
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Close}" ToolTip="Close" AutomationProperties.Name="Close" Margin="0,0,6,0" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" LampColor="#FFE8C77A" Width="54" Height="54" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.FadeIn}" ToolTip="Fade in" AutomationProperties.Name="Fade in" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" LampColor="#FFE8C77A" Width="54" Height="54" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.FadeOut}" ToolTip="Fade out" AutomationProperties.Name="Fade out" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" LampColor="#FFE8C77A" Width="54" Height="54"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.Crossfade}" ToolTip="Crossfade" AutomationProperties.Name="Crossfade" /> 
                             </StackPanel>
                             <TextBlock Text="Glyph · Load, Tape, Export, Folder, Power, Flatten, Close" Style="{StaticResource Caption}" Margin="0,6,0,0" />
                         </StackPanel>

@@ -40,6 +40,15 @@ public static class ConsoleGlyphs
         "M4,7 A2.6,2.6 0 1 1 9.2,7 A2.6,2.6 0 1 1 4,7 Z M4,17 A2.6,2.6 0 1 1 9.2,17 A2.6,2.6 0 1 1 4,17 Z " +
         "M8.6,8.4 L20,16.5 M8.6,15.6 L20,7.5");
 
+    /// <summary>Fade-in: a wedge that opens to the right.</summary>
+    public static Geometry FadeIn { get; } = Make("M3,19 L21,5 L21,19 Z M15,10 L15,19");
+
+    /// <summary>Fade-out: a wedge that closes to the right.</summary>
+    public static Geometry FadeOut { get; } = Make("M21,19 L3,5 L3,19 Z M9,10 L9,19");
+
+    /// <summary>Crossfade: one curve falling while another rises, over a baseline.</summary>
+    public static Geometry Crossfade { get; } = Make("M3,5 C10,5 14,18 21,18 M3,18 C10,18 14,5 21,5 M3,21 L21,21");
+
     /// <summary>Close (a window or panel): an X.</summary>
     public static Geometry Close { get; } = Make("M6,6 L18,18 M18,6 L6,18");
 

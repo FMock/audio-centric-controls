@@ -603,10 +603,15 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
             if (Set(ref _recording, value))
             {
                 OnPropertyChanged(nameof(RecordingText));
-                // Three demo regions over the capture, as a host's clips would be.
+                // Three demo regions over the capture, as a host's clips would be; the first two overlap in a crossfade.
                 long n = value?.Length ?? 0;
                 WaveRegions = n == 0 ? Array.Empty<WaveformRegion>() :
-                    new[] { (0.05, 0.25), (0.35, 0.55), (0.7, 0.9) }.Select(r => new WaveformRegion(Math.Round(r.Item1 * n), Math.Round(r.Item2 * n))).ToArray();
+                    MarkCrossfades(new[] { (0.05, 0.36), (0.28, 0.55), (0.7, 0.9) }.Select(r => new WaveformRegion(Math.Round(r.Item1 * n), Math.Round(r.Item2 * n))
+                    {
+                        FadeIn = new WaveformFade(Math.Round(r.Item1 * n), Math.Round((r.Item1 + 0.08) * n), WaveformFadeCurve.EqualPower),
+                        FadeOut = new WaveformFade(Math.Round((r.Item2 - 0.08) * n), Math.Round(r.Item2 * n), WaveformFadeCurve.EqualPower),
+                    }));
+                EditedFade = null;
             }
         }
     }
@@ -633,11 +638,71 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
         double delta = request.Phase == WaveformMovePhase.Cancelled ? 0 : request.Delta;
         double selA = Math.Min(SelectionStart, SelectionEnd) - (request.Target == WaveformMoveTarget.Selection ? request.Delta : 0);
         double selB = Math.Max(SelectionStart, SelectionEnd) - (request.Target == WaveformMoveTarget.Selection ? request.Delta : 0);
-        WaveRegions = _regionsAtStart.Select((r, i) =>
+        WaveRegions = MarkCrossfades(_regionsAtStart.Select((r, i) =>
             (request.Target == WaveformMoveTarget.Region && i == request.RegionIndex) ||
             (request.Target == WaveformMoveTarget.Selection && r.Start >= selA && r.End <= selB)
-                ? r with { Start = r.Start + delta, End = r.End + delta, IsHighlighted = request.Phase is WaveformMovePhase.Started or WaveformMovePhase.Moving }
-                : r).ToArray();
+                ? r with
+                {
+                    Start = r.Start + delta,
+                    End = r.End + delta,
+                    FadeIn = Shift(r.FadeIn, delta),
+                    FadeOut = Shift(r.FadeOut, delta),
+                    IsHighlighted = request.Phase is WaveformMovePhase.Started or WaveformMovePhase.Moving,
+                }
+                : r));
+    });
+
+    // A fade-out and a fade-in over the same samples are a crossfade.
+    private static WaveformRegion[] MarkCrossfades(IEnumerable<WaveformRegion> source)
+    {
+        var regions = source.ToArray();
+        bool Pair(WaveformFade? a, WaveformFade? b) => a is not null && b is not null && a.Start == b.Start && a.End == b.End;
+        return regions.Select(r => r with
+        {
+            FadeIn = r.FadeIn is { } i ? i with { IsCrossfade = regions.Any(o => Pair(o.FadeOut, i)) } : null,
+            FadeOut = r.FadeOut is { } f ? f with { IsCrossfade = regions.Any(o => Pair(o.FadeIn, f)) } : null,
+        }).ToArray();
+    }
+
+    private static WaveformFade? Shift(WaveformFade? fade, double delta) =>
+        fade is null ? null : fade with { Start = fade.Start + delta, End = fade.End + delta };
+
+    // ---- Fades (the gallery changes only the drawing; a host would change its audio) ----
+
+    private WaveformFadeId? _editedFade;
+    private RelayCommand? _fadeChangeCommand, _editFadeCommand;
+
+    public WaveformFadeId? EditedFade { get => _editedFade; set => Set(ref _editedFade, value); }
+
+    /// <summary>Edits the first region's fade-in; pressed again, its fade-out (the crossfade); and so on.</summary>
+    public RelayCommand EditFadeCommand => _editFadeCommand ??= new RelayCommand(_ =>
+        EditedFade = WaveRegions.Count == 0 ? null
+            : new WaveformFadeId(0, EditedFade is { RegionIndex: 0, Side: WaveformFadeSide.In } ? WaveformFadeSide.Out : WaveformFadeSide.In));
+
+    /// <summary>Moves an end of the edited fade, keeping the fade inside its region and at least 100 samples long.</summary>
+    public RelayCommand FadeChangeCommand => _fadeChangeCommand ??= new RelayCommand(p =>
+    {
+        var change = (WaveformFadeChange)p!;
+        var region = WaveRegions[change.Fade.RegionIndex];
+        if (region.Fade(change.Fade.Side) is not { } fade) return;
+        if (fade.IsCrossfade)
+        {
+            // Both halves, and the regions' edges, move together, as far as both regions reach.
+            var first = WaveRegions.First(r => r.FadeOut == fade);
+            var second = WaveRegions.First(r => r.FadeIn == fade);
+            double low = first.FadeIn?.End ?? first.Start, high = second.FadeOut?.Start ?? second.End;
+            var moved = change.Handle == WaveformFadeHandle.Start
+                ? fade with { Start = Math.Clamp(change.Position, low, fade.End - 100) }
+                : fade with { End = Math.Clamp(change.Position, fade.Start + 100, high) };
+            WaveRegions = WaveRegions.Select(r => ReferenceEquals(r, first) ? r with { End = moved.End, FadeOut = moved }
+                : ReferenceEquals(r, second) ? r with { Start = moved.Start, FadeIn = moved } : r).ToArray();
+            return;
+        }
+        fade = change.Handle == WaveformFadeHandle.Start
+            ? fade with { Start = Math.Clamp(change.Position, region.Start, fade.End - 100) }
+            : fade with { End = Math.Clamp(change.Position, fade.Start + 100, region.End) };
+        WaveRegions = WaveRegions.Select((r, i) => i != change.Fade.RegionIndex ? r
+            : change.Fade.Side == WaveformFadeSide.In ? r with { FadeIn = fade } : r with { FadeOut = fade }).ToArray();
     });
     public string RecordingText => Recording == null ? "No capture yet" :
         $"{(double)Recording.Length / Recording.SampleRate:0.0} s · {Recording.ChannelCount} ch · {Recording.SampleRate / 1000.0:0.#} kHz";
