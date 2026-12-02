@@ -23,6 +23,12 @@ namespace AudioCentric.Controls.Wpf.Controls;
 /// it. In <see cref="IsMoveMode"/> the pointer is a hand: dragging inside the selection, or on a region, sends
 /// <see cref="WaveformMoveRequest"/>s to <see cref="MoveCommand"/> (the host moves its audio); elsewhere it selects as usual.
 /// </para>
+/// <para>
+/// A region's fades (<see cref="WaveformRegion.FadeIn"/>, <see cref="WaveformRegion.FadeOut"/>) are drawn as a labelled,
+/// tinted block with the gain curve across it; both halves of a crossfade cross in an X, in their own colour. Setting
+/// <see cref="EditedFade"/> adds a handle at each end of a fade. Dragging one sends <see cref="WaveformFadeChange"/>s to
+/// <see cref="FadeChangeCommand"/>; Esc, or a click outside the fade, ends the editing.
+/// </para>
 /// </summary>
 public class WaveformDisplay : FrameworkElement
 {
@@ -39,13 +45,16 @@ public class WaveformDisplay : FrameworkElement
     private Size _size; // arranged size (RenderSize is not updated until ArrangeOverride returns)
     private IWaveformSource? _subscribed;
 
-    private enum DragMode { None, Select, Pan, Move }
+    private enum DragMode { None, Select, Pan, Move, Fade }
     private DragMode _drag;
     private WaveformMoveTarget _moveTarget;
     private int _moveIndex;
     private double _moveOrigin;       // start of what is being moved, so it never goes before sample 0
     private double _moveDelta;
     private double _moveSelectionStart, _moveSelectionEnd;
+    private WaveformFadeId? _dragFade;
+    private WaveformFadeHandle _dragHandle;
+    private double _dragFadeOrigin, _dragFadeOffset, _dragFadePosition;
     private double _dragAnchorSample;
     private Point _dragStartPoint;
     private double _panStartView;
@@ -145,6 +154,50 @@ public class WaveformDisplay : FrameworkElement
         if (index < 0 || RegionToggleCommand is not { } command || !command.CanExecute(index)) return false;
         command.Execute(index);
         return true;
+    }
+
+    /// <summary>The fade being edited, with a handle at each end; null (the default) = none. The user can end the editing.</summary>
+    public WaveformFadeId? EditedFade { get => (WaveformFadeId?)GetValue(EditedFadeProperty); set => SetValue(EditedFadeProperty, value); }
+    public static readonly DependencyProperty EditedFadeProperty = DependencyProperty.Register(
+        nameof(EditedFade), typeof(WaveformFadeId), typeof(WaveformDisplay),
+        new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((WaveformDisplay)d).DrawOverlay()));
+
+    /// <summary>Receives a <see cref="WaveformFadeChange"/> for each stage of dragging an end of <see cref="EditedFade"/>.</summary>
+    public ICommand? FadeChangeCommand { get => (ICommand?)GetValue(FadeChangeCommandProperty); set => SetValue(FadeChangeCommandProperty, value); }
+    public static readonly DependencyProperty FadeChangeCommandProperty = DependencyProperty.Register(
+        nameof(FadeChangeCommand), typeof(ICommand), typeof(WaveformDisplay), new FrameworkPropertyMetadata(null));
+
+    /// <summary>The fade at <paramref name="sample"/> (of the topmost region that has one there), or null.</summary>
+    public WaveformFadeId? FadeAt(double sample)
+    {
+        for (int i = (Regions?.Count ?? 0) - 1; i >= 0; i--)
+            if (Regions![i].FadeSideAt(sample) is { } side) return new WaveformFadeId(i, side);
+        return null;
+    }
+
+    /// <summary>The fade at a point of the display (for a context menu, for example), or null.</summary>
+    public WaveformFadeId? FadeAt(Point point) => Source is null ? null : FadeAt(SampleOf(point.X));
+
+    /// <summary>The handle of <see cref="EditedFade"/> within reach of <paramref name="x"/> (in DIPs), or null.</summary>
+    public WaveformFadeHandle? FadeHandleAt(double x)
+    {
+        if (EditedFadeEnds() is not var (start, end)) return null;
+        var (s, e) = EffectiveView;
+        double x0 = XOf(start, s, e, _size.Width), x1 = XOf(end, s, e, _size.Width);
+        double d0 = Math.Abs(x - x0), d1 = Math.Abs(x - x1);
+        if (Math.Min(d0, d1) > HandleReach) return null;
+        // When they are close together, the side of the middle the pointer is on decides.
+        return x < (x0 + x1) / 2 ? WaveformFadeHandle.Start : WaveformFadeHandle.End;
+    }
+
+    private const double HandleReach = 8;
+
+    // The edited fade's ends where its handles are: inside its region. Null when nothing is edited, or the fade is gone.
+    private (double Start, double End)? EditedFadeEnds()
+    {
+        if (EditedFade is not { } id || id.RegionIndex < 0 || id.RegionIndex >= (Regions?.Count ?? 0)) return null;
+        var region = Regions![id.RegionIndex];
+        return region.Fade(id.Side) is { } fade ? (Math.Max(fade.Start, region.Start), Math.Min(fade.End, region.End)) : null;
     }
 
     /// <summary>Index in <see cref="Regions"/> of the topmost region at <paramref name="sample"/>, or −1.</summary>
@@ -458,6 +511,13 @@ public class WaveformDisplay : FrameworkElement
                 dc.DrawLine(edge, new Point(Math.Round(x0) + 0.5, top), new Point(Math.Round(x0) + 0.5, size.Height));
                 dc.DrawLine(edge, new Point(Math.Round(x1) - 0.5, top), new Point(Math.Round(x1) - 0.5, size.Height));
             }
+            // Every label after every curve, so that nothing crosses a label.
+            foreach (bool label in new[] { false, true })
+                foreach (var region in regions)
+                {
+                    DrawFade(dc, region, WaveformFadeSide.In, label, s, e, size);
+                    DrawFade(dc, region, WaveformFadeSide.Out, label, s, e, size);
+                }
         }
 
         double a = SelectionStart, b = SelectionEnd;
@@ -473,6 +533,8 @@ public class WaveformDisplay : FrameworkElement
                 dc.DrawLine(edge, new Point(x1, top), new Point(x1, size.Height));
             }
         }
+
+        DrawFadeHandles(dc, s, e, size);
 
         double p = Playhead;
         if (!double.IsNaN(p))
@@ -502,7 +564,157 @@ public class WaveformDisplay : FrameworkElement
         }
     }
 
+    private static readonly Color FadeColor = Color.FromRgb(0xFF, 0xB3, 0x47);
+    private static readonly Color CrossfadeColor = Color.FromRgb(0x5C, 0xE0, 0xFF);
+
+    // A fade is drawn as a gain curve from the bottom (silent) to the top (full level). What it takes away (above the
+    // curve) is darkened, what it lets through is tinted, and a strip and a label along the top say what it is. In a
+    // crossfade nothing is darkened, because the other half fills in what this one takes away.
+    private void DrawFade(DrawingContext dc, WaveformRegion region, WaveformFadeSide side, bool label, double s, double e, Size size)
+    {
+        if (region.Fade(side) is not { } fade) return;
+        double from = side == WaveformFadeSide.In ? region.Start : Math.Max(region.Start, fade.Start);
+        double to = side == WaveformFadeSide.In ? Math.Min(region.End, fade.End) : region.End;
+        double x0 = Math.Clamp(XOf(from, s, e, size.Width), 0, size.Width);
+        double x1 = Math.Clamp(XOf(to, s, e, size.Width), 0, size.Width);
+        if (x1 - x0 < 0.5) return;
+
+        var color = fade.IsCrossfade ? CrossfadeColor : FadeColor;
+        if (label)
+        {
+            DrawFadeLabel(dc, fade, side, color, x0, x1);
+            return;
+        }
+        double top = Top + 3, height = size.Height - top;
+        int steps = Math.Max(2, (int)Math.Ceiling((x1 - x0) / 2));
+        var curve = new Point[steps + 1];
+        for (int i = 0; i <= steps; i++)
+        {
+            double x = x0 + (x1 - x0) * i / steps;
+            curve[i] = new Point(x, size.Height - fade.GainAt(s + x / size.Width * (e - s), side) * height);
+        }
+        Geometry Area(double edge)
+        {
+            var g = new StreamGeometry();
+            using (var ctx = g.Open())
+            {
+                ctx.BeginFigure(new Point(x0, edge), true, true);
+                ctx.PolyLineTo(curve, false, false);
+                ctx.LineTo(new Point(x1, edge), false, false);
+            }
+            g.Freeze();
+            return g;
+        }
+        if (!fade.IsCrossfade) dc.DrawGeometry(VintageArt.Frozen(Color.FromArgb(125, 0, 0, 0)), null, Area(top));
+        dc.DrawGeometry(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.16)), null, Area(size.Height));
+        var line = new StreamGeometry();
+        using (var ctx = line.Open())
+        {
+            ctx.BeginFigure(curve[0], false, false);
+            ctx.PolyLineTo(curve[1..], true, true);
+        }
+        line.Freeze();
+        dc.DrawGeometry(null, VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.25)), 5), line);
+        dc.DrawGeometry(null, VintageArt.FrozenPen(VintageArt.Frozen(color), 1.8), line);
+        dc.DrawRectangle(VintageArt.Frozen(color), null, new Rect(x0, Top, x1 - x0, 4));
+    }
+
+    // One label per fade; the fade-out carries it for a crossfade. A glyph alone is used when the words do not fit.
+    private void DrawFadeLabel(DrawingContext dc, WaveformFade fade, WaveformFadeSide side, Color color, double x0, double x1)
+    {
+        if (fade.IsCrossfade && side == WaveformFadeSide.In) return;
+        double ppd = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        string text = fade.IsCrossfade ? "CROSSFADE" : side == WaveformFadeSide.In ? "FADE IN" : "FADE OUT";
+        var ft = VintageArt.Text(text, 10, VintageArt.Frozen(Color.FromRgb(0x14, 0x10, 0x08)), FontWeights.Bold, ppd);
+        double room = x1 - x0 - 4;
+        bool words = room >= ft.Width + 10;
+        double w = words ? ft.Width + 10 : 16;
+        if (room < w) return;
+        // It sits where the curve is low, except a crossfade's, which is centred (both curves are lower there).
+        double x2 = fade.IsCrossfade ? (x0 + x1 - w) / 2 : side == WaveformFadeSide.In ? x0 + 2 : x1 - w - 2;
+        var tag = new Rect(x2, Top + 6, w, 15);
+        dc.DrawRoundedRectangle(VintageArt.Frozen(color), null, tag, 3, 3);
+        if (words)
+        {
+            dc.DrawText(ft, new Point(tag.X + 5, tag.Y + (tag.Height - ft.Height) / 2));
+            return;
+        }
+        var glyph = fade.IsCrossfade ? ConsoleGlyphs.Crossfade : side == WaveformFadeSide.In ? ConsoleGlyphs.FadeIn : ConsoleGlyphs.FadeOut;
+        dc.PushTransform(new TranslateTransform(tag.X + 2, tag.Y + 1.5));
+        dc.PushTransform(new ScaleTransform(0.5, 0.5));
+        dc.DrawGeometry(null, VintageArt.FrozenPen(VintageArt.Frozen(Color.FromRgb(0x14, 0x10, 0x08)), 2.6), glyph);
+        dc.Pop();
+        dc.Pop();
+    }
+
+    // The edited fade: a bright line with grips at each end, and its length between them.
+    private void DrawFadeHandles(DrawingContext dc, double s, double e, Size size)
+    {
+        if (EditedFadeEnds() is not var (start, end) || EditedFade is not { } id) return;
+        var color = Regions![id.RegionIndex].Fade(id.Side)!.IsCrossfade ? CrossfadeColor : FadeColor;
+        var bright = VintageArt.Frozen(VintageArt.Blend(color, Colors.White, 0.6));
+        double x0 = XOf(start, s, e, size.Width), x1 = XOf(end, s, e, size.Width);
+        dc.PushClip(new RectangleGeometry(new Rect(0, Top, size.Width, Math.Max(1, size.Height - Top))));
+        dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.10)), null, new Rect(x0, Top, Math.Max(0, x1 - x0), size.Height - Top));
+        foreach (double x in new[] { x0, x1 })
+        {
+            // At the very edge of the display a handle is still wholly visible.
+            double hx = x >= 0 && x <= size.Width ? Math.Clamp(x, 5, Math.Max(5, size.Width - 5)) : x;
+            dc.DrawLine(VintageArt.FrozenPen(bright, 2), new Point(hx, Top), new Point(hx, size.Height));
+            double cy = (Top + size.Height) / 2;
+            var grip = new Rect(hx - 5, cy - 14, 10, 28);
+            dc.DrawRoundedRectangle(bright, VintageArt.FrozenPen(VintageArt.Frozen(Colors.Black), 1), grip, 3, 3);
+            var groove = VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(170, 0, 0, 0)), 1);
+            for (int i = -1; i <= 1; i++) dc.DrawLine(groove, new Point(hx - 2.5, cy + i * 4), new Point(hx + 2.5, cy + i * 4));
+        }
+        dc.Pop();
+        if (Source is { SampleRate: > 0 } source)
+        {
+            string text = ((end - start) / source.SampleRate).ToString("0.000", CultureInfo.InvariantCulture) + " s";
+            var ft = VintageArt.Text(text, 11, bright, FontWeights.SemiBold, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            PlotArt.DrawReadoutBox(dc, ft, new Point((x0 + x1 - ft.Width - 10) / 2, size.Height - ft.Height - 8),
+                new Rect(0, Top, size.Width, Math.Max(1, size.Height - Top)));
+        }
+    }
+
     // ---------------------------------------------------------------- input
+
+    protected override void OnQueryCursor(QueryCursorEventArgs e)
+    {
+        base.OnQueryCursor(e);
+        if (_drag == DragMode.Fade || (_drag == DragMode.None && FadeHandleAt(e.GetPosition(this).X) is not null))
+        {
+            e.Cursor = Cursors.SizeWE;
+            e.Handled = true;
+        }
+    }
+
+    // While a fade is edited: grabs a handle, or ignores a click inside the fade. Anywhere else ends the editing, and the
+    // click then does what it normally does.
+    private bool PressEditedFade(Point p)
+    {
+        if (EditedFade is not { } id) return false;
+        if (FadeHandleAt(p.X) is { } handle && EditedFadeEnds() is var (start, end))
+        {
+            _dragFade = id;
+            _dragHandle = handle;
+            _dragFadeOrigin = _dragFadePosition = handle == WaveformFadeHandle.Start ? start : end;
+            _dragFadeOffset = _dragFadeOrigin - SampleOf(p.X);   // the end does not jump to the pointer
+            _drag = DragMode.Fade;
+            CaptureMouse();
+            SendFadeChange(WaveformMovePhase.Started);
+            return true;
+        }
+        if (EditedFadeEnds() is var (from, to) && SampleOf(p.X) >= from && SampleOf(p.X) < to) return true;
+        SetCurrentValue(EditedFadeProperty, null);
+        return false;
+    }
+
+    private void SendFadeChange(WaveformMovePhase phase)
+    {
+        var change = new WaveformFadeChange(_dragFade!, _dragHandle, _dragFadePosition, phase);
+        if (FadeChangeCommand is { } command && command.CanExecute(change)) command.Execute(change);
+    }
 
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
@@ -512,6 +724,11 @@ public class WaveformDisplay : FrameworkElement
         _dragStartPoint = e.GetPosition(this);
         _dragAnchorSample = SampleOf(_dragStartPoint.X);
 
+        if (PressEditedFade(_dragStartPoint))
+        {
+            e.Handled = true;
+            return;
+        }
         if (Keyboard.Modifiers == ModifierKeys.Control && RequestRegionToggle(_dragAnchorSample))
         {
             e.Handled = true;
@@ -568,6 +785,16 @@ public class WaveformDisplay : FrameworkElement
         base.OnMouseMove(e);
         if (_drag == DragMode.None || Source == null) return;
         var p = e.GetPosition(this);
+        if (_drag == DragMode.Fade)
+        {
+            double position = Math.Max(0, Math.Round(SampleOf(p.X) + _dragFadeOffset));
+            if (position != _dragFadePosition)
+            {
+                _dragFadePosition = position;
+                SendFadeChange(WaveformMovePhase.Moving);
+            }
+            return;
+        }
         if (_drag == DragMode.Move)
         {
             double delta = Math.Max(Math.Round(SampleOf(p.X) - _dragAnchorSample), -_moveOrigin);
@@ -596,6 +823,13 @@ public class WaveformDisplay : FrameworkElement
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
+        if (_drag == DragMode.Fade)
+        {
+            _drag = DragMode.None;
+            ReleaseMouseCapture();
+            SendFadeChange(WaveformMovePhase.Completed);
+            return;
+        }
         if (_drag == DragMode.Move)
         {
             _drag = DragMode.None;   // before releasing the capture, so the lost capture does not cancel the move
@@ -616,6 +850,12 @@ public class WaveformDisplay : FrameworkElement
         if (_drag == DragMode.Move)
         {
             CancelMove();
+        }
+        else if (_drag == DragMode.Fade)
+        {
+            _drag = DragMode.None;
+            _dragFadePosition = _dragFadeOrigin;
+            SendFadeChange(WaveformMovePhase.Cancelled);
         }
     }
 
@@ -677,8 +917,11 @@ public class WaveformDisplay : FrameworkElement
             case Key.Home: SetView(0, span); break;
             case Key.End: SetView(Source.Length - span, span); break;
             case Key.D0: case Key.NumPad0: ZoomToFit(); break;
-            case Key.Escape when _drag == DragMode.Move:
-                ReleaseMouseCapture();   // cancels the move (OnLostMouseCapture)
+            case Key.Escape when _drag is DragMode.Move or DragMode.Fade:
+                ReleaseMouseCapture();   // cancels the drag (OnLostMouseCapture)
+                break;
+            case Key.Escape when EditedFade is not null:
+                SetCurrentValue(EditedFadeProperty, null);
                 break;
             case Key.Escape:
                 SetCurrentValue(SelectionStartProperty, double.NaN);

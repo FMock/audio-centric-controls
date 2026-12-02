@@ -75,6 +75,7 @@ Add every new control to the gallery as soon as it works. Register a page in `Ma
 - 0.9.0: `ConsoleGlyphs.Close`, `Power` and `Flatten`, shown in the gallery's glyph row. Loki's effect windows use them instead of text buttons.
 - 0.10.0: `FrequencyResponseGraph.BandColors` (a colour per band handle, so handles can match colour-coded knobs; `BandColor(i)`, `DefaultBandColor(i)`). Loki's EQ uses it.
 - 0.11.0: audio analysis. `SpectrumAnalyzer.Overlays`, `Markers`, `IsFrequencySelectable` and `SelectedFrequency`; `WaveformDisplay.RegionToggleCommand` (Ctrl+click on a region); `FrequencyResponseGraph.BandLabels`; the new controls `Spectrogram` (a ring of pixel columns in a `WriteableBitmap`, scrolled by `StartSample`), `Goniometer` (`StereoSnapshot`) and `SegmentDisplay` (14 segments); `AnalogMeterType.Loudness`, `ScalePresets.Loudness` and `MeasurementUnit.Lufs`; `EqBandType.BandPass` and `Notch` (the values match the DSP library's `EqFilterType`). Core: `SegmentFont`, `SpectrogramColors`, `GoniometerMath`. They are on the gallery's Analysis page. Loki's Analysis view uses them.
+- 0.12.0: fades on waveform regions. `WaveformRegion.FadeIn`/`FadeOut` (`WaveformFade`), `WaveformDisplay.EditedFade`, `FadeChangeCommand` (`WaveformFadeChange`), `FadeAt` and `FadeHandleAt`; `ConsoleGlyphs.FadeIn`, `FadeOut` and `Crossfade`. Shown in the gallery's waveform section and glyph row. Loki's clip fades use them.
 
 ## Roadmap status
 

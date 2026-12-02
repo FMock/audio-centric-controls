@@ -6,8 +6,29 @@ namespace AudioCentric.Controls.Plotting;
 /// </summary>
 public sealed record WaveformRegion(double Start, double End, bool IsHighlighted = false)
 {
+    /// <summary>The fade at the region's start, or null.</summary>
+    public WaveformFade? FadeIn { get; init; }
+
+    /// <summary>The fade at the region's end, or null.</summary>
+    public WaveformFade? FadeOut { get; init; }
+
     /// <summary>True when <paramref name="sample"/> lies in [<see cref="Start"/>, <see cref="End"/>).</summary>
     public bool Contains(double sample) => sample >= Start && sample < End;
+
+    /// <summary>The fade on a side, or null.</summary>
+    public WaveformFade? Fade(WaveformFadeSide side) => side == WaveformFadeSide.In ? FadeIn : FadeOut;
+
+    /// <summary>
+    /// The side of the fade at <paramref name="sample"/>, including the silent part outside it, or null when there is no
+    /// fade there.
+    /// </summary>
+    public WaveformFadeSide? FadeSideAt(double sample)
+    {
+        if (!Contains(sample)) return null;
+        if (FadeIn is { } fadeIn && sample < fadeIn.End) return WaveformFadeSide.In;
+        if (FadeOut is { } fadeOut && sample >= fadeOut.Start) return WaveformFadeSide.Out;
+        return null;
+    }
 }
 
 /// <summary>What a move gesture in <c>WaveformDisplay</c>'s move mode is dragging.</summary>

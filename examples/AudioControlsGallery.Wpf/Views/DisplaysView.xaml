@@ -169,6 +169,8 @@
                             <acc:IlluminatedToggle OnLabel="Capture last 10 s" Mode="Momentary" LampColor="#FFFF2E1E" Command="{Binding CaptureCommand}" Margin="0,0,8,0" />
                             <acc:IlluminatedToggle OnLabel="Play" LampColor="#FF6CF24A" IsChecked="{Binding IsPlaying}" Margin="0,0,8,0" />
                             <acc:IlluminatedToggle OnLabel="Zoom to fit" Mode="Momentary" LampColor="#FF7CC8F0" Click="OnZoomToFit" Margin="0,0,8,0" />
+                            <acc:IlluminatedToggle Mode="Momentary" LampColor="#FFFFB347" Glyph="{x:Static acc:ConsoleGlyphs.FadeIn}" Command="{Binding EditFadeCommand}" Margin="0,0,8,0"
+                                                   ToolTip="Edit the first region's fade-in, or (pressed again) the crossfade: drag the ends" AutomationProperties.Name="Edit the fade" />
                             <acc:IlluminatedToggle LampColor="#FFE8C77A" Glyph="{x:Static acc:ConsoleGlyphs.Hand}" IsChecked="{Binding IsWaveMoveMode}"
                                                    ToolTip="Move mode: drag a region, or the selection, to move it" AutomationProperties.Name="Move mode" />
                         </StackPanel>
@@ -176,14 +178,15 @@
                     <acc:WaveformDisplay x:Name="Waveform" Height="280"
                                          Source="{Binding Recording}" Playhead="{Binding Playhead}"
                                          SelectionStart="{Binding SelectionStart}" SelectionEnd="{Binding SelectionEnd}"
-                                         Regions="{Binding WaveRegions}" IsMoveMode="{Binding IsWaveMoveMode}" MoveCommand="{Binding WaveMoveCommand}" />
+                                         Regions="{Binding WaveRegions}" IsMoveMode="{Binding IsWaveMoveMode}" MoveCommand="{Binding WaveMoveCommand}"
+                                         EditedFade="{Binding EditedFade}" FadeChangeCommand="{Binding FadeChangeCommand}" />
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock Text="{Binding RecordingText}" Style="{StaticResource Note}" />
                         <TextBlock Text="{Binding PlayheadText}" Style="{StaticResource Readout}" FontSize="13" Margin="18,0,0,0" />
                         <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Note}" HorizontalAlignment="Right" />
                     </DockPanel>
                     <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"
-                               Text="Click to place the playhead · drag to select (Play loops the selection) · wheel to zoom at the pointer · Shift+wheel or right-drag to scroll · Ctrl+wheel for amplitude · 0 fits. The outlined blocks are Regions (a host's clips): double-click one to select it; with the hand (move mode) drag a region or the selection. Broad zoom draws a peak-preserving min/max envelope per pixel; zoomed in you see individual samples." />
+                               Text="Click to place the playhead · drag to select (Play loops the selection) · wheel to zoom at the pointer · Shift+wheel or right-drag to scroll · Ctrl+wheel for amplitude · 0 fits. The outlined blocks are Regions (a host's clips): double-click one to select it; with the hand (move mode) drag a region or the selection. Their amber ends are fades and the blue X is a crossfade; the wedge button edits them. Broad zoom draws a peak-preserving min/max envelope per pixel; zoomed in you see individual samples." />
                 </StackPanel>
             </Border>
         </StackPanel>

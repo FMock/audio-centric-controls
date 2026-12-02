@@ -21,7 +21,7 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
 
-    <Version>0.11.0</Version>
+    <Version>0.12.0</Version>
     <Authors>Audio-Centric-Controls contributors</Authors>
     <Product>Audio-Centric-Controls</Product>
     <Copyright>Copyright (c) Audio-Centric-Controls contributors</Copyright>
