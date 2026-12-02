@@ -41,6 +41,13 @@
                             <TextBlock Text="MIX · small" Style="{StaticResource Caption}" Margin="0,4,0,0" />
                             <TextBlock Text="{Binding Value, ElementName=MixKnob, Converter={StaticResource LevelText}, ConverterParameter=%}" Style="{StaticResource Readout}" FontSize="13" />
                         </StackPanel>
+                        <StackPanel Margin="0,0,34,0">
+                            <acc:RotaryKnob x:Name="SendKnob" Width="100" Height="100" Minimum="-60" Maximum="12" Mapping="AudioTaper" Step="0.5"
+                                            DefaultValue="-60" Detent="0" Value="-10" KnobStyle="Fluted" KnobColor="#FF3F7FB8" ShowValueArc="False"
+                                            ScaleMarks="-60=∞,-20=20,-10=10,-5=5,0,+5,+12" ScaleColor="#FFEDE6D3" />
+                            <TextBlock Text="AUX SEND · calibrated" Style="{StaticResource Caption}" Margin="0,4,0,0" />
+                            <TextBlock Text="{Binding Value, ElementName=SendKnob, Converter={StaticResource LevelText}, ConverterParameter=dB}" Style="{StaticResource Readout}" FontSize="13" />
+                        </StackPanel>
                         <StackPanel>
                             <acc:RotaryKnob x:Name="StepKnob" Width="72" Height="72" Minimum="1" Maximum="8" Step="1" DefaultValue="4" Value="4"
                                             TickCount="8" ShowValueArc="False" Margin="14" />

@@ -17,6 +17,28 @@ public class InputControlTests
     {
         RenderHelper.RunSta(() =>
         {
+            var send = new RotaryKnob
+            {
+                Minimum = -60, Maximum = 12, Mapping = KnobMapping.AudioTaper, KnobStyle = KnobStyle.Fluted, ShowValueArc = false,
+                ScaleMarks = KnobScaleMarksConverter.Parse("-60=∞, −20, -10, -5, 0, +5, +12"), Value = 0,
+            };
+            Assert.Equal(0.75, send.NormalizedValue, 9);
+            Assert.Equal(67.5, send.IndicatorAngle, 9);
+            Assert.Equal(new KnobScaleMark(-20, "−20"), send.ScaleMarks![1]);
+            Assert.Equal("∞", send.ScaleMarks[0].Label);
+            Assert.Throws<FormatException>(() => KnobScaleMarksConverter.Parse("0,loud"));
+            var row = new System.Windows.Controls.StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, Background = new SolidColorBrush(Color.FromRgb(0x55, 0x63, 0x6F)) };
+            foreach (double v in new[] { double.NegativeInfinity, -10, 0, 12 })
+            {
+                row.Children.Add(new RotaryKnob
+                {
+                    Width = 96, Height = 96, Minimum = -60, Maximum = 12, Mapping = KnobMapping.AudioTaper, KnobStyle = KnobStyle.Fluted,
+                    KnobColor = Color.FromRgb(0x3F, 0x7F, 0xB8), ShowValueArc = false, ScaleColor = Color.FromRgb(0xED, 0xE6, 0xD3),
+                    ScaleMarks = KnobScaleMarksConverter.Parse("-60=∞,-20=20,-10=10,-5=5,0,+5,+12"), Value = v,
+                });
+            }
+            RenderHelper.MaybeSave(RenderHelper.Render(row, new Size(384, 96), 192), "knob-send-scale");
+
             var knob = new RotaryKnob { Minimum = 20, Maximum = 20000, Mapping = KnobMapping.Logarithmic, Value = 632.455532 };
             Assert.Equal(0.5, knob.NormalizedValue, 6);
             Assert.Equal(0, knob.IndicatorAngle, 6); // 12 o'clock
