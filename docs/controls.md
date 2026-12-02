@@ -94,13 +94,14 @@ Edgewise −1…+1 stereo phase correlation meter: green above 0, amber and red 
 |---|---|
 | `Value` [0] (two-way) | Target value in engineering units |
 | `Minimum` [0], `Maximum` [1], `DefaultValue` [0] | Range; double-click resets to the default |
-| `Mapping` [Linear] | `Logarithmic` for frequency-style knobs (20 Hz–20 kHz puts 632 Hz at the centre) |
+| `Mapping` [Linear] | `Logarithmic` for frequency-style knobs (20 Hz–20 kHz puts 632 Hz at the centre). `AudioTaper` (0.13.0) for level pots in dB: anchors (−40, 0.10), (−30, 0.18), (−20, 0.30), (−10, 0.50), (−5, 0.625), (0, 0.75), with the minimum at 0 and the maximum at 1, so 0 dB sits at about two o'clock. Needs Minimum < 0 < Maximum |
 | `Step` [0 = continuous], `Detent` [NaN] | Quantization and a sticky detent (0 dB, centre pan) |
 | `SweepAngle` [270], `TickCount` [11], `ShowValueArc` [true], `IndicatorColor` | Appearance |
 | `Unit` [""], `IsReadOnly` [false] | Used by the automation peer and readouts |
 | `KnobStyle` [Knurled] | `ChickenHead`: a glossy bakelite pointer knob with an inlay line, on a round skirt. `Fluted`: a small console knob (fluted skirt, coloured cap, ivory inlay line) as on classic British console channel strips |
 | `KnobColor` [black bakelite] | Chicken-head body colour, e.g. brown `#FF3A2216` or ivory `#FFD8CCB0` (the inlay turns dark on light knobs); the cap colour of a Fluted knob |
 | `ScaleLabels` [none] | Labels round the knob, spread evenly over the sweep; written as `"EXT,+INT,−INT,LINE"` in XAML. The knob shrinks to make room |
+| `ScaleMarks` [none] | A calibrated scale (0.13.0): a thin ring over the sweep, a major tick and numeral at each mark (placed through `Mapping`), and a minor tick half-way between marks. Written as `"-60=∞,-20,-10,-5,0,+5,+12"` (`value` or `value=label`). Takes precedence over `ScaleLabels` and `TickCount`; the knob shrinks to 60 % to make room |
 | `ScaleColor` | Colour of the printed ticks and labels |
 
 Input: vertical drag (Shift for fine), mouse wheel, arrow keys, PageUp/PageDown, Home/End, double-click.
@@ -108,6 +109,10 @@ Input: vertical drag (Shift for fine), mouse wheel, arrow keys, PageUp/PageDown,
 ```xml
 <acc:RotaryKnob Width="80" Height="80" Minimum="20" Maximum="20000" Mapping="Logarithmic"
                 DefaultValue="1000" Unit="Hz" Value="{Binding CutoffHz}" />
+
+<!-- An aux send pot, calibrated like studio hardware: off at the bottom, 0 dB at about two o'clock -->
+<acc:RotaryKnob Width="96" Height="96" Minimum="-60" Maximum="12" Mapping="AudioTaper" KnobStyle="Fluted" ShowValueArc="False"
+                ScaleMarks="-60=∞,-20=20,-10=10,-5=5,0,+5,+12" Value="{Binding SendDb}" />
 
 <!-- A chicken-head rotary selector switch: four positions, one label each -->
 <acc:RotaryKnob KnobStyle="ChickenHead" Width="110" Height="110" ShowValueArc="False"

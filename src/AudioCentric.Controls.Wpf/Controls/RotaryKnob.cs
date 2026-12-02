@@ -13,6 +13,11 @@ public enum KnobMapping
 {
     Linear,
     Logarithmic,
+    /// <summary>
+    /// A console level pot's taper in dB (<see cref="AudioCentric.Controls.Scales.AudioTaperMapping"/>): 0 dB at about two
+    /// o'clock, the bottom of the sweep off. Needs Minimum &lt; 0 &lt; Maximum; otherwise the knob is linear.
+    /// </summary>
+    AudioTaper,
 }
 
 public enum KnobStyle
@@ -174,6 +179,17 @@ public class RotaryKnob : FrameworkElement
     public static readonly DependencyProperty ScaleLabelsProperty = DependencyProperty.Register(
         nameof(ScaleLabels), typeof(IReadOnlyList<string>), typeof(RotaryKnob), new FrameworkPropertyMetadata(null, OnAppearanceChanged));
 
+    /// <summary>
+    /// A calibrated scale printed round the knob, as on studio hardware: a thin ring over the sweep, a major tick and a
+    /// numeral at each mark (placed through <see cref="Mapping"/>, so a taper is shown truthfully), and a minor tick
+    /// half-way between neighbouring marks. In XAML: <c>ScaleMarks="-60=∞,-20,-10,-5,0,+5,+12"</c>. Takes precedence over
+    /// <see cref="ScaleLabels"/> and <see cref="TickCount"/>; the knob shrinks to leave room for the numerals.
+    /// </summary>
+    [System.ComponentModel.TypeConverter(typeof(KnobScaleMarksConverter))]
+    public IReadOnlyList<KnobScaleMark>? ScaleMarks { get => (IReadOnlyList<KnobScaleMark>?)GetValue(ScaleMarksProperty); set => SetValue(ScaleMarksProperty, value); }
+    public static readonly DependencyProperty ScaleMarksProperty = DependencyProperty.Register(
+        nameof(ScaleMarks), typeof(IReadOnlyList<KnobScaleMark>), typeof(RotaryKnob), new FrameworkPropertyMetadata(null, OnModelChanged));
+
     /// <summary>Colour of the ticks and labels printed on the panel round the knob.</summary>
     public Color ScaleColor { get => (Color)GetValue(ScaleColorProperty); set => SetValue(ScaleColorProperty, value); }
     public static readonly DependencyProperty ScaleColorProperty = DependencyProperty.Register(
@@ -191,7 +207,12 @@ public class RotaryKnob : FrameworkElement
     {
         double min = Minimum, max = Maximum;
         if (!(max > min)) max = min + 1;
-        IValueMapping mapping = Mapping == KnobMapping.Logarithmic && min > 0 ? new LogMapping(min, max) : new LinearMapping(min, max);
+        IValueMapping mapping = Mapping switch
+        {
+            KnobMapping.Logarithmic when min > 0 => new LogMapping(min, max),
+            KnobMapping.AudioTaper when min < 0 && max > 0 => new AudioTaperMapping(min, max),
+            _ => new LinearMapping(min, max),
+        };
         return new ParameterModel(min, max, Math.Clamp(DefaultValue, min, max), mapping)
         {
             Step = Step,
@@ -221,6 +242,11 @@ public class RotaryKnob : FrameworkElement
         k._model = k.CreateModel();
         k._model.Value = k.Value;
         k.CoerceValue(ValueProperty);
+        if (k.HasMarks || e.Property == ScaleMarksProperty)
+        {
+            k.DrawStatic();   // the marks are placed through the mapping, and change the knob's size
+            k.DrawIndex();
+        }
         k.UpdateRotation();
     }
 
@@ -359,12 +385,15 @@ public class RotaryKnob : FrameworkElement
 
     private bool HasLabels => ScaleLabels is { Count: > 0 };
 
+    private bool HasMarks => ScaleMarks is { Count: > 0 };
+
     private void DrawStatic()
     {
         bool labels = HasLabels;
-        double k = labels ? 0.7 : 1.0;
+        double k = HasMarks ? MarkedKnobScale : labels ? 0.7 : 1.0;
         _knobScale.ScaleX = _knobScale.ScaleY = k;
-        DrawScale(labels);
+        if (HasMarks) DrawMarkedScale();
+        else DrawScale(labels);
 
         using (var dc = _static.RenderOpen())
         {
@@ -412,6 +441,50 @@ public class RotaryKnob : FrameworkElement
             // Push wide labels out a little more at the sides so they clear the arrowheads.
             double side = Math.Abs(Math.Sin(a * Math.PI / 180));
             VintageArt.DrawCenteredText(dc, ft, Polar(88 + side * ft.Width * 0.3, a));
+        }
+    }
+
+    // With a calibrated scale the knob takes about 60 % of the face; the ring, ticks and numerals take the rest.
+    private const double MarkedKnobScale = 0.6;
+
+    // A calibrated scale: a thin ring over the sweep just outside the knob, a major tick at each mark with its numeral
+    // outside it, and a minor tick half-way (in knob travel) between neighbouring marks.
+    private void DrawMarkedScale()
+    {
+        using var dc = _scale.RenderOpen();
+        var ink = VintageArt.Frozen(ScaleColor);
+        var marks = ScaleMarks!;
+        var mapping = _model.Mapping;
+        const double ring = 60, major = 70, minor = 66, labelRadius = 84;
+        double a0 = StartAngle, a1 = StartAngle + SweepAngle;
+        var arc = new StreamGeometry();
+        using (var ctx = arc.Open())
+        {
+            ctx.BeginFigure(Polar(ring, a0), false, false);
+            ctx.ArcTo(Polar(ring, a1), new Size(ring, ring), 0, SweepAngle > 180, SweepDirection.Clockwise, true, false);
+        }
+        arc.Freeze();
+        dc.DrawGeometry(null, VintageArt.FrozenPen(ink, 2.2, PenLineCap.Round), arc);
+
+        var positions = marks.Select(m => mapping.ToNormalized(m.Value)).ToArray();
+        var thin = VintageArt.FrozenPen(ink, 2.2, PenLineCap.Round);
+        var thick = VintageArt.FrozenPen(ink, 3.6, PenLineCap.Round);
+        var sorted = positions.Order().ToArray();
+        for (int i = 1; i < sorted.Length; i++)
+        {
+            double a = a0 + SweepAngle * (sorted[i - 1] + sorted[i]) / 2;
+            dc.DrawLine(thin, Polar(ring, a), Polar(minor, a));
+        }
+        for (int i = 0; i < marks.Count; i++)
+        {
+            double a = a0 + SweepAngle * positions[i];
+            dc.DrawLine(thick, Polar(ring, a), Polar(major, a));
+            if (string.IsNullOrEmpty(marks[i].Label)) continue;
+            // The infinity sign reads small in the condensed face; it is printed larger, as on hardware.
+            double size = marks[i].Label == "∞" ? 34 : 24;
+            var ft = VintageArt.Text(marks[i].Label, size, ink, FontWeights.Bold, 1);
+            double side = Math.Abs(Math.Sin(a * Math.PI / 180));
+            VintageArt.DrawCenteredText(dc, ft, Polar(labelRadius + side * ft.Width * 0.18, a));
         }
     }
 

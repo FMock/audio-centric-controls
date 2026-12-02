@@ -6,6 +6,21 @@ namespace AudioCentric.Controls.Core.Tests;
 public class MappingTests
 {
     [Fact]
+    public void AudioTaper_PutsUnityAtTwoOClockAndOffAtTheBottom()
+    {
+        var m = new AudioTaperMapping(-60, 12);
+        Assert.Equal(0.75, m.ToNormalized(0), 12);      // 270° sweep: 0.75 is 67.5° right of top, about two o'clock
+        Assert.Equal(0.50, m.ToNormalized(-10), 12);
+        Assert.Equal(0.30, m.ToNormalized(-20), 12);
+        Assert.Equal(0.875, m.ToNormalized(6), 12);     // straight in dB from (0, 0.75) to (+12, 1)
+        Assert.Equal(0.05, m.ToNormalized(-50), 12);    // straight from (−60, 0) to (−40, 0.10)
+        Assert.Equal((0.0, 0.0, 1.0), (m.ToNormalized(double.NegativeInfinity), m.ToNormalized(-99), m.ToNormalized(99)));
+        Assert.Equal(-5, m.FromNormalized(0.625), 12);
+        Assert.Equal(0.20, new AudioTaperMapping(-30, 6).ToNormalized(-20) - 0.10, 12);   // −40 is left out: (−30, 0) … (−20, 0.30)
+        Assert.Throws<ArgumentException>(() => new AudioTaperMapping(0, 12));
+    }
+
+    [Fact]
     public void LogMapping_20Hz_20kHz_MidpointIsAbout632Hz()
     {
         var m = new LogMapping(20, 20000);
@@ -27,6 +42,7 @@ public class MappingTests
         {
             new LinearMapping(-60, 6),
             new LogMapping(20, 20000),
+            new AudioTaperMapping(-60, 12),
             new AmplitudeMapping(3),
             ScalePresets.PeakDbfs.Mapping,
             ScalePresets.RmsDbfs.Mapping,
