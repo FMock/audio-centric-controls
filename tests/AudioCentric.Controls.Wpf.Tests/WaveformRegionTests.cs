@@ -124,6 +124,24 @@ public class WaveformRegionTests
     }
 
     [Fact]
+    public void EveryCurveMatchesTheDspFormulasAndIsNamed()
+    {
+        // The same formulas as the DSP library's FadeCurve (values 0 … 4), so the drawing matches what is heard.
+        Assert.Equal(Math.Log10(50.5) / 2, new WaveformFade(0, 100, WaveformFadeCurve.Logarithmic).GainAt(50, WaveformFadeSide.In), 12);
+        Assert.Equal(9.0 / 99.0, new WaveformFade(0, 100, WaveformFadeCurve.Exponential).GainAt(50, WaveformFadeSide.In), 12);
+        Assert.Equal(0.5, new WaveformFade(0, 100, WaveformFadeCurve.SCurve).GainAt(50, WaveformFadeSide.Out), 12);
+        Assert.Equal(new[] { 0, 1, 2, 3, 4 }, WaveformFadeCurves.All.Select(c => (int)c));
+        foreach (var curve in WaveformFadeCurves.All)
+        {
+            var fade = new WaveformFade(0, 1000, curve);
+            Assert.Equal((0.0, 1.0), (fade.GainAt(0, WaveformFadeSide.In), fade.GainAt(1000, WaveformFadeSide.In)));
+            Assert.Equal(fade.GainAt(300, WaveformFadeSide.In), fade.GainAt(700, WaveformFadeSide.Out), 12);   // a fade-out is a fade-in backwards
+        }
+        Assert.Equal(new[] { "Linear", "Equal power", "Logarithmic", "Exponential", "S-curve" }, WaveformFadeCurves.All.Select(WaveformFadeCurves.Name));
+        Assert.Equal(new[] { "LIN", "EQP", "LOG", "EXP", "S" }, WaveformFadeCurves.All.Select(WaveformFadeCurves.Tag));
+    }
+
+    [Fact]
     public void SelectionHitTestAndMoveModeCursor()
     {
         RenderHelper.RunSta(() =>

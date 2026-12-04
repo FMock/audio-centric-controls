@@ -603,13 +603,16 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
             if (Set(ref _recording, value))
             {
                 OnPropertyChanged(nameof(RecordingText));
-                // Three demo regions over the capture, as a host's clips would be; the first two overlap in a crossfade.
+                // Three demo regions over the capture, as a host's clips would be; the first two overlap in a crossfade. The
+                // fades show different curves (each tag names its curve).
                 long n = value?.Length ?? 0;
+                var curves = new[] { (WaveformFadeCurve.Logarithmic, WaveformFadeCurve.EqualPower), (WaveformFadeCurve.EqualPower, WaveformFadeCurve.SCurve),
+                                     (WaveformFadeCurve.SCurve, WaveformFadeCurve.Exponential) };
                 WaveRegions = n == 0 ? Array.Empty<WaveformRegion>() :
-                    MarkCrossfades(new[] { (0.05, 0.36), (0.28, 0.55), (0.7, 0.9) }.Select(r => new WaveformRegion(Math.Round(r.Item1 * n), Math.Round(r.Item2 * n))
+                    MarkCrossfades(new[] { (0.05, 0.36), (0.28, 0.55), (0.7, 0.9) }.Select((r, i) => new WaveformRegion(Math.Round(r.Item1 * n), Math.Round(r.Item2 * n))
                     {
-                        FadeIn = new WaveformFade(Math.Round(r.Item1 * n), Math.Round((r.Item1 + 0.08) * n), WaveformFadeCurve.EqualPower),
-                        FadeOut = new WaveformFade(Math.Round((r.Item2 - 0.08) * n), Math.Round(r.Item2 * n), WaveformFadeCurve.EqualPower),
+                        FadeIn = new WaveformFade(Math.Round(r.Item1 * n), Math.Round((r.Item1 + 0.08) * n), curves[i].Item1),
+                        FadeOut = new WaveformFade(Math.Round((r.Item2 - 0.08) * n), Math.Round(r.Item2 * n), curves[i].Item2),
                     }));
                 EditedFade = null;
             }
