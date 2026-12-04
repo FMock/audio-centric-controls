@@ -619,15 +619,23 @@ public class WaveformDisplay : FrameworkElement
         dc.DrawRectangle(VintageArt.Frozen(color), null, new Rect(x0, Top, x1 - x0, 4));
     }
 
-    // One label per fade; the fade-out carries it for a crossfade. A glyph alone is used when the words do not fit.
+    // One label per fade; the fade-out carries it for a crossfade. It names the fade and its curve ("FADE IN · LOG").
+    // When that does not fit, the curve's tag alone ("LOG"), and when even that does not fit, a glyph.
     private void DrawFadeLabel(DrawingContext dc, WaveformFade fade, WaveformFadeSide side, Color color, double x0, double x1)
     {
         if (fade.IsCrossfade && side == WaveformFadeSide.In) return;
         double ppd = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-        string text = fade.IsCrossfade ? "CROSSFADE" : side == WaveformFadeSide.In ? "FADE IN" : "FADE OUT";
-        var ft = VintageArt.Text(text, 10, VintageArt.Frozen(Color.FromRgb(0x14, 0x10, 0x08)), FontWeights.Bold, ppd);
+        var ink = VintageArt.Frozen(Color.FromRgb(0x14, 0x10, 0x08));
+        string kind = fade.IsCrossfade ? "CROSSFADE" : side == WaveformFadeSide.In ? "FADE IN" : "FADE OUT";
+        string tagText = WaveformFadeCurves.Tag(fade.Curve);
+        var ft = VintageArt.Text(kind + " · " + tagText, 10, ink, FontWeights.Bold, ppd);
         double room = x1 - x0 - 4;
         bool words = room >= ft.Width + 10;
+        if (!words)
+        {
+            ft = VintageArt.Text(tagText, 10, ink, FontWeights.Bold, ppd);
+            words = room >= ft.Width + 10;
+        }
         double w = words ? ft.Width + 10 : 16;
         if (room < w) return;
         // It sits where the curve is low, except a crossfade's, which is centred (both curves are lower there).
