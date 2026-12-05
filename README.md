@@ -19,6 +19,7 @@ An open-source library of reusable audio controls and visualization components, 
 | `TuningDial`: vintage receiver dial; band scales on a rotating disc behind a hairline, logging scale, cover plate; two-way position and frequency | ✅ |
 | `BandspreadDial`: recessed fine-tuning window with an endless scale wheel | ✅ |
 | `JewelLamp`: faceted jewel pilot light in a brass or chrome bezel, with bulb warm-up | ✅ |
+| `MagicEye`: electron-ray tuning indicator (round or ribbon) used as a level display | ✅ |
 | Chicken-head knobs: `RotaryKnob KnobStyle="ChickenHead"`, with `ScaleLabels` for rotary selector switches | ✅ |
 
 All artwork is procedural vector graphics. It stays sharp at any size and DPI.
