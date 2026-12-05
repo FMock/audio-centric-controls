@@ -4,7 +4,7 @@ Every control is in the `acc` namespace (`xmlns:acc="https://github.com/FMock/au
 
 - [AnalogMeter](#analogmeter) · [LedBarMeter](#ledbarmeter) · [CorrelationMeter](#correlationmeter)
 - [RotaryKnob](#rotaryknob) · [PanKnob](#panknob) · [ConsoleFader](#consolefader) · [IlluminatedToggle](#illuminatedtoggle)
-- Vintage: [TuningDial](#tuningdial) · [BandspreadDial](#bandspreaddial) · [JewelLamp](#jewellamp) · [chicken-head knobs](#rotaryknob)
+- Vintage: [TuningDial](#tuningdial) · [BandspreadDial](#bandspreaddial) · [JewelLamp](#jewellamp) · [MagicEye](#magiceye) · [chicken-head knobs](#rotaryknob)
 - [WaveformDisplay](#waveformdisplay) · [Oscilloscope](#oscilloscope) · [SpectrumAnalyzer](#spectrumanalyzer) · [FrequencyResponseGraph](#frequencyresponsegraph)
 
 ---
@@ -268,6 +268,25 @@ Faceted jewel pilot light in a metal bezel. It is dark and faceted when off. Whe
 ```
 
 ---
+
+## MagicEye
+
+An electron-ray tuning indicator ("magic eye") used as a level display (0.15.0). The dark shadow is fully open at `Minimum` and shut at `Maximum`; above that the glowing edges overlap and brighten, up to 6 dB further. It reacts at once to a rise and reopens at `ReleaseDbPerSecond`, like the eye's grid filter, so bind it to a **peak** reading (one that the host aggregates between UI frames). Silence (−∞) leaves it open; NaN shows the tube unlit. The mapping is Core's `MagicEyeScale`.
+
+| Property | Meaning |
+|---|---|
+| `Value` [−∞] | Level in dB. NaN = no reading (unlit) |
+| `Minimum` [−30], `Maximum` [0] | Open at the minimum, shut at the maximum (dB) |
+| `ReleaseDbPerSecond` [15] | How fast the shadow reopens after a peak; 0 = at once |
+| `EyeStyle` [Round] | `Round`: the end-view eye of radios from the late 1930s to the 1950s (a shadow wedge at the top of a round target). `Ribbon`: the bar eye of 1950s and 1960s tape recorders (two bars growing toward the middle). The control keeps its design aspect: 1:1 or 240:90 |
+| `PhosphorColor` [blue-green] | The glow |
+| `Opening`, `DisplayedLevel` (read-only) | The shadow now (1 open … 0 shut … negative overlapped) and the level after the release |
+
+```xml
+<!-- A tube preamp's drive: shut when the first grid reaches conduction -->
+<acc:MagicEye Width="80" Height="80" Minimum="-24" Maximum="0" Value="{Binding PreampDriveDb}" />
+<acc:MagicEye Width="160" Height="60" EyeStyle="Ribbon" Value="{Binding PeakDbfs}" />
+```
 
 ## WaveformDisplay
 

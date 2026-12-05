@@ -16,6 +16,7 @@ Realistic, DPI-independent vintage audio controls for WPF. All artwork is proced
 | `CorrelationMeter` | −1…+1 stereo phase correlation with an explicit no-signal state |
 | `TuningDial`, `BandspreadDial` | Vintage receiver tuning dial (rotating band scales) and bandspread wheel |
 | `JewelLamp` | Faceted jewel pilot light with bulb warm-up |
+| `MagicEye` | Electron-ray tuning indicator (round or ribbon) as a level display |
 
 `RotaryKnob` also comes as a vintage chicken-head knob (`KnobStyle="ChickenHead"`), and `ScaleLabels` turns it into a labelled rotary selector.
 

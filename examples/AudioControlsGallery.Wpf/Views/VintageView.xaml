@@ -180,6 +180,15 @@
                         </StackPanel>
                         <StackPanel Margin="0,0,30,0">
                             <StackPanel Orientation="Horizontal">
+                                <acc:MagicEye Width="96" Height="96" Value="{Binding PeakLeft}" Minimum="-30" Maximum="0" Margin="4" />
+                                <acc:MagicEye Width="200" Height="75" EyeStyle="Ribbon" Value="{Binding PeakRight}" Minimum="-30" Maximum="0"
+                                              VerticalAlignment="Center" Margin="12,0,4,0" />
+                                <acc:MagicEye Width="56" Height="56" Value="NaN" VerticalAlignment="Center" Margin="12,0,4,0" />
+                            </StackPanel>
+                            <TextBlock Text="MagicEye · round and ribbon tuning indicators on the peak level (−30 … 0 dBFS), unlit" Style="{StaticResource Caption}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,30,0">
+                            <StackPanel Orientation="Horizontal">
                                 <acc:RotaryKnob KnobStyle="ChickenHead" Width="120" Height="120" Minimum="0" Maximum="3" Step="1" SweepAngle="120"
                                                 ScaleLabels="EXT,+INT,−INT,LINE" ShowValueArc="False" Value="1" />
                                 <acc:RotaryKnob KnobStyle="ChickenHead" KnobColor="#FF3A2216" Width="96" Height="96" Minimum="0" Maximum="100" Value="60"

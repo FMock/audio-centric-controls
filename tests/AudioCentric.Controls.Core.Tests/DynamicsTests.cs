@@ -102,3 +102,28 @@ public class DynamicsTests
         Assert.Equal(2, l.EventCount);
     }
 }
+
+public class MagicEyeScaleTests
+{
+    [Fact]
+    public void OpensBelowTheRangeClosesAtTheTopAndOverlapsAbove()
+    {
+        var s = new AudioCentric.Controls.Scales.MagicEyeScale(-30, 0, overlapDb: 6, maxOverlap: 0.4);
+        Assert.Equal(1.0, s.Opening(double.NegativeInfinity));
+        Assert.Equal(1.0, s.Opening(-40));
+        Assert.Equal(1.0, s.Opening(-30));
+        Assert.Equal(0.5, s.Opening(-15), 12);     // linear in dB
+        Assert.Equal(0.0, s.Opening(0));
+        Assert.Equal(-0.2, s.Opening(3), 12);       // half-way into the overlap
+        Assert.Equal(-0.4, s.Opening(6), 12);
+        Assert.Equal(-0.4, s.Opening(20), 12);      // the overlap stops at its limit
+        Assert.True(double.IsNaN(s.Opening(double.NaN)));
+    }
+
+    [Fact]
+    public void RejectsAnEmptyRange()
+    {
+        Assert.Throws<ArgumentException>(() => new AudioCentric.Controls.Scales.MagicEyeScale(0, 0));
+        Assert.Throws<ArgumentException>(() => new AudioCentric.Controls.Scales.MagicEyeScale(-30, 0, maxOverlap: 2));
+    }
+}
