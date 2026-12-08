@@ -61,6 +61,18 @@ public static class ConsoleGlyphs
     /// <summary>Flatten (reset to flat): arrows pressing a curve down onto a straight line.</summary>
     public static Geometry Flatten { get; } = Make("M3,18 L21,18 M7,4 L7,13 M4.5,10.5 L7,13 L9.5,10.5 M17,4 L17,13 M14.5,10.5 L17,13 L19.5,10.5");
 
+    /// <summary>Pointer (the select tool): an arrow head with its tail.</summary>
+    public static Geometry Pointer { get; } = Make("M6,3 L6,19 L10,15 L13,21 L15.5,20 L12.5,14 L18,14 Z");
+
+    /// <summary>Pencil (the draw tool): a pencil laid at an angle, its point at the lower left.</summary>
+    public static Geometry Pencil { get; } = Make("M4,20 L5,15 L16,4 L20,8 L9,19 Z M5,15 L9,19 M14,6 L18,10");
+
+    /// <summary>Eraser (the erase tool): a block eraser tilted on a line.</summary>
+    public static Geometry Eraser { get; } = Make("M9,19 L3.5,13.5 L13,4 L20.5,11.5 L12.5,19.5 M8,9 L15,16 M9,19 L21,19");
+
+    /// <summary>Glue (join): two blocks pushed together by arrows from either side.</summary>
+    public static Geometry Glue { get; } = Make("M3,12 L8,12 M6,9.5 L8.5,12 L6,14.5 M21,12 L16,12 M18,9.5 L15.5,12 L18,14.5 M10,7 L10,17 L14,17 L14,7 Z");
+
     /// <summary>A folder (open a location).</summary>
     public static Geometry Folder { get; } = Make("M3,6 L9,6 L11,8 L21,8 L21,19 L3,19 Z");
 

@@ -6,6 +6,7 @@ Every control is in the `acc` namespace (`xmlns:acc="https://github.com/FMock/au
 - [RotaryKnob](#rotaryknob) · [PanKnob](#panknob) · [ConsoleFader](#consolefader) · [IlluminatedToggle](#illuminatedtoggle)
 - Vintage: [TuningDial](#tuningdial) · [BandspreadDial](#bandspreaddial) · [JewelLamp](#jewellamp) · [MagicEye](#magiceye) · [chicken-head knobs](#rotaryknob)
 - [WaveformDisplay](#waveformdisplay) · [Oscilloscope](#oscilloscope) · [SpectrumAnalyzer](#spectrumanalyzer) · [FrequencyResponseGraph](#frequencyresponsegraph)
+- MIDI: [PianoRoll](#pianoroll) · [PianoKeyboard](#pianokeyboard) · [VelocityLane](#velocitylane) · [ControllerLane](#controllerlane) · [BarBeatRuler](#barbeatruler)
 
 ---
 
@@ -417,4 +418,67 @@ Mouse: drag a handle (frequency and gain), wheel for Q, double-click to zero the
 <acc:FrequencyResponseGraph Height="320" Response="{Binding Theory}" OverlayResponse="{Binding Measured}"
                             Bands="{Binding Bands}" SelectedBandIndex="{Binding Selected}"
                             BandChangeCommand="{Binding BandChangeCommand}" ShowPhase="True" />
+```
+
+## MIDI controls
+
+Five controls for a MIDI editor (0.16.0). They share one time axis in **ticks** (the tempo never matters to them), from `MidiTimelineElement`:
+
+| Property | Meaning |
+|---|---|
+| `VisibleStartTick` [0], `VisibleEndTick` [4 bars] (two-way) | The visible range; bind the same values to every control of an editor |
+| `Grid` [`MusicalGrid.Default`: 960 ticks a quarter, 4/4] | Ticks per quarter note and the time signature (Core's `MusicalGrid`: bars, beats, `Lines`, `Snap`, "bar.beat.tick") |
+| `SnapTicks` [240] | The snap step (0 = off). Gestures land on it unless Alt (the fine modifier) is held; the roll's grid shows it |
+| `Playhead` [NaN] | In ticks; NaN hides it |
+
+`ZoomTime(factor, anchorTick)` and `ScrollTime(ticks)` change the range from code. Like `FrequencyResponseGraph`, none of them edits data: every gesture is a request (Core's `Midi` records) that the host applies, constrains and sends back. Gestures with a `MidiEditPhase` come as Started, Moving … then Completed, or Cancelled (Esc, a lost capture): take a snapshot at Started, replace from it while Moving, and restore it on Cancelled.
+
+### PianoRoll
+
+| Property | Meaning |
+|---|---|
+| `Notes`, `GhostNotes` | `PianoRollNote`s (an id the host chooses, start and length in ticks, key, velocity, `IsSelected`). Ghosts (other clips or tracks) are drawn faintly and never edited |
+| `LowKey` [36], `HighKey` [84] (two-way) | The key axis at the bottom and top edges (key k fills [k, k + 1)) |
+| `Tool` [Select] | `PianoRollTool`: Select, Draw, Erase, Split, Glue |
+| `ClipStartTick`, `ClipEndTick` [NaN] | The edited clip; outside it is shaded |
+| `DefaultNoteLength` [0 = the snap step] | A drawn note's length on a click |
+| `MiddleCOctave` [4] | Note names: C4 is key 60 (some hosts say C3) |
+| `EditCommand` | `PianoRollEditRequest`: Move (`DeltaTicks`, `DeltaKeys`), ResizeStart, ResizeEnd, Draw (`Tick`, `Key`, `Length`), Erase, Split (`Tick`), Glue; `NoteIds`, `IsFine` |
+| `SelectCommand` | `PianoRollSelectRequest`: ids and Replace, Add (Shift) or Toggle (Ctrl). A click on empty space sends Replace with none |
+| `AuditionCommand` | `PianoKeyEvent`s for a grabbed (or drawn) note, so the host can sound it |
+
+Mouse: Select clicks, marquees and drags notes (or their edges, which resize); grabbing a selected note moves the whole selection. Draw draws in an empty cell (drag for its length) and selects on a note. Erase marks what it passes over and sends one request on release. Wheel scrolls the keys, Shift+wheel zooms them, Ctrl+wheel zooms time, right-drag pans. `ScrollKeys`, `ZoomKeys`, `FitTo(start, end, lowKey, highKey)` and `Viewport` (Core's `PianoRollViewport`: mapping, `HitTest`, `NotesIn`) are public. The roll handles no editing keys: the host binds its own (arrows, Delete …).
+
+```xml
+<acc:PianoRoll Notes="{Binding Notes}" GhostNotes="{Binding Ghosts}" Tool="{Binding Tool}" SnapTicks="{Binding Snap}"
+               VisibleStartTick="{Binding Start}" VisibleEndTick="{Binding End}" LowKey="{Binding Low}" HighKey="{Binding High}"
+               EditCommand="{Binding EditCommand}" SelectCommand="{Binding SelectCommand}" AuditionCommand="{Binding AuditionCommand}" />
+```
+
+### PianoKeyboard
+
+| Property | Meaning |
+|---|---|
+| `Orientation` [Vertical] | Vertical follows a roll's key axis (bind `LowKey`/`HighKey` to the roll's; tips point right); horizontal shows `LowKey` … `HighKey` across its width |
+| `ActiveKeys` | Keys shown lit (`LitColor`, amber): what the host hears |
+| `KeyCommand` | `PianoKeyEvent(Key, Velocity, IsDown)`: press, slide across keys, release. Velocity comes from where a key is struck: soft at the back, loud at the tip |
+| `ShowLabels` [true], `MiddleCOctave` [4] | A name on every C |
+
+`KeyAt(point)`, `Press(key, velocity)` and `Release()` are public. On a vertical keyboard the wheel scrolls (Shift: zooms) the keys.
+
+### VelocityLane
+
+A stem per note at its start, in the note's colour. Dragging draws a straight line; each note whose start it passes over (only selected notes when some are selected) takes the line's value (Core's `VelocityLine`). `Notes` (the roll's list) and `EditCommand` (`VelocityEditRequest`: phase and `NoteVelocity` changes, sent while dragging).
+
+### ControllerLane
+
+One controller's events as the steps MIDI plays them. `Points` (`ControllerPoint`s), `Minimum` [0], `Maximum` [127] (pitch bend: −8192 and 8191), `Center` [NaN] (a centre line: 64 for pan, 0 for bend), `RestValue` [NaN] (the value before the first point), `Label`, `CurveColor`, `Resolution` [30 ticks]. Drag freehand, Shift+drag a straight ramp, Ctrl+drag erases a range; `EditCommand` receives one `ControllerEditRequest` (Draw or Erase, `FromTick`, `ToTick`, `Points`) when the stroke ends (Core's `ControllerStroke` makes the points).
+
+### BarBeatRuler
+
+Bar numbers and beat ticks, the playhead's flag, `Markers` (`RulerMarker(Tick, Label)`) and the loop range (`LoopStart`, `LoopEnd`, two-way). A click or drag in the upper half sends the snapped tick to `LocateCommand`; with `IsLoopEditable` [true] dragging in the lower half sets the loop range (a click there clears it). Ctrl+wheel zooms time.
+
+```xml
+<acc:BarBeatRuler VisibleStartTick="{Binding Start}" VisibleEndTick="{Binding End}" Playhead="{Binding PlayheadTick}"
+                  Markers="{Binding Markers}" LocateCommand="{Binding LocateCommand}" IsLoopEditable="False" />
 ```

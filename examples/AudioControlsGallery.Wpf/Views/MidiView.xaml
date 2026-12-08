@@ -1,0 +1,86 @@
+<UserControl x:Class="AudioControlsGallery.Views.MidiView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:acc="https://github.com/FMock/audio-centric-controls"
+             xmlns:midi="clr-namespace:AudioCentric.Controls.Midi;assembly=AudioCentric.Controls.Core">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="28">
+
+            <!-- MIDI editor: ruler, keyboard and roll, velocity and controller lanes, all on one time axis -->
+            <Border Style="{StaticResource ConsolePanel}">
+                <StackPanel>
+                    <DockPanel Margin="0,0,0,10">
+                        <TextBlock Text="MIDI editor" Style="{StaticResource SectionTitle}" Margin="0" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="40" Height="40" Margin="0,0,6,0" LampColor="#FFE8C77A"
+                                                   Glyph="{x:Static acc:ConsoleGlyphs.Pointer}" ToolTip="Select" AutomationProperties.Name="Select tool"
+                                                   IsChecked="{Binding Tool, Converter={StaticResource EnumEquals}, ConverterParameter=Select}" />
+                            <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="40" Height="40" Margin="0,0,6,0" LampColor="#FFE8C77A"
+                                                   Glyph="{x:Static acc:ConsoleGlyphs.Pencil}" ToolTip="Draw" AutomationProperties.Name="Draw tool"
+                                                   IsChecked="{Binding Tool, Converter={StaticResource EnumEquals}, ConverterParameter=Draw}" />
+                            <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="40" Height="40" Margin="0,0,6,0" LampColor="#FFE8C77A"
+                                                   Glyph="{x:Static acc:ConsoleGlyphs.Eraser}" ToolTip="Erase" AutomationProperties.Name="Erase tool"
+                                                   IsChecked="{Binding Tool, Converter={StaticResource EnumEquals}, ConverterParameter=Erase}" />
+                            <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="40" Height="40" Margin="0,0,6,0" LampColor="#FFE8C77A"
+                                                   Glyph="{x:Static acc:ConsoleGlyphs.Scissors}" ToolTip="Split" AutomationProperties.Name="Split tool"
+                                                   IsChecked="{Binding Tool, Converter={StaticResource EnumEquals}, ConverterParameter=Split}" />
+                            <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="40" Height="40" Margin="0,0,18,0" LampColor="#FFE8C77A"
+                                                   Glyph="{x:Static acc:ConsoleGlyphs.Glue}" ToolTip="Glue" AutomationProperties.Name="Glue tool"
+                                                   IsChecked="{Binding Tool, Converter={StaticResource EnumEquals}, ConverterParameter=Glue}" />
+                            <TextBlock Text="SNAP" Style="{StaticResource Caption}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Snap" Content="1/4" IsChecked="{Binding SnapTicks, Converter={StaticResource EnumEquals}, ConverterParameter=960}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Snap" Content="1/8" IsChecked="{Binding SnapTicks, Converter={StaticResource EnumEquals}, ConverterParameter=480}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Snap" Content="1/16" IsChecked="{Binding SnapTicks, Converter={StaticResource EnumEquals}, ConverterParameter=240}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Snap" Content="1/8T" IsChecked="{Binding SnapTicks, Converter={StaticResource EnumEquals}, ConverterParameter=320}" />
+                            <RadioButton Style="{StaticResource Segment}" GroupName="Snap" Content="Off" IsChecked="{Binding SnapTicks, Converter={StaticResource EnumEquals}, ConverterParameter=0}" />
+                        </StackPanel>
+                    </DockPanel>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="64" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="26" />
+                            <RowDefinition Height="300" />
+                            <RowDefinition Height="84" />
+                            <RowDefinition Height="64" />
+                            <RowDefinition Height="64" />
+                        </Grid.RowDefinitions>
+                        <acc:BarBeatRuler Grid.Column="1" VisibleStartTick="{Binding StartTick}" VisibleEndTick="{Binding EndTick}" SnapTicks="{Binding SnapTicks}"
+                                          Playhead="{Binding Playhead}" Markers="{Binding Markers}" LocateCommand="{Binding LocateCommand}"
+                                          LoopStart="{Binding LoopStart}" LoopEnd="{Binding LoopEnd}" />
+                        <acc:PianoKeyboard Grid.Row="1" LowKey="{Binding LowKey}" HighKey="{Binding HighKey}" ActiveKeys="{Binding ActiveKeys}" KeyCommand="{Binding KeyCommand}" />
+                        <acc:PianoRoll Grid.Row="1" Grid.Column="1" Notes="{Binding Notes}" GhostNotes="{Binding Ghosts}" Tool="{Binding Tool}"
+                                       VisibleStartTick="{Binding StartTick}" VisibleEndTick="{Binding EndTick}" LowKey="{Binding LowKey}" HighKey="{Binding HighKey}"
+                                       SnapTicks="{Binding SnapTicks}" Playhead="{Binding Playhead}" ClipStartTick="0" ClipEndTick="15360"
+                                       EditCommand="{Binding EditCommand}" SelectCommand="{Binding SelectCommand}" AuditionCommand="{Binding KeyCommand}" />
+                        <TextBlock Grid.Row="2" Text="VELOCITY" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <acc:VelocityLane Grid.Row="2" Grid.Column="1" Margin="0,3,0,0" Notes="{Binding Notes}" VisibleStartTick="{Binding StartTick}" VisibleEndTick="{Binding EndTick}"
+                                          SnapTicks="{Binding SnapTicks}" EditCommand="{Binding VelocityCommand}" />
+                        <TextBlock Grid.Row="3" Text="MOD" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <acc:ControllerLane Grid.Row="3" Grid.Column="1" Margin="0,3,0,0" Points="{Binding Modulation}" Label="MODULATION · CC 1" RestValue="0"
+                                            VisibleStartTick="{Binding StartTick}" VisibleEndTick="{Binding EndTick}" SnapTicks="{Binding SnapTicks}" EditCommand="{Binding ModulationCommand}" />
+                        <TextBlock Grid.Row="4" Text="BEND" Style="{StaticResource Caption}" VerticalAlignment="Center" />
+                        <acc:ControllerLane Grid.Row="4" Grid.Column="1" Margin="0,3,0,0" Points="{Binding Bend}" Label="PITCH BEND" Minimum="-8192" Maximum="8191" Center="0" RestValue="0"
+                                            CurveColor="#FFFF7A9A" VisibleStartTick="{Binding StartTick}" VisibleEndTick="{Binding EndTick}" SnapTicks="{Binding SnapTicks}"
+                                            EditCommand="{Binding BendCommand}" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource Note}" Margin="0,10,0,0" Text="{Binding SelectionText}" />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,4,0,0"
+                               Text="PianoRoll, PianoKeyboard, VelocityLane, ControllerLane and BarBeatRuler share one time axis in ticks (VisibleStartTick, VisibleEndTick, Grid, SnapTicks). They never edit notes: each gesture is a request the host applies, here a small model in the gallery. Select tool: click, Shift adds, Ctrl toggles, drag empty space for a marquee, drag a note or its edges; Draw: click or drag in an empty cell; Erase, Split, Glue act on notes. Alt drags without snap. Wheel scrolls keys, Shift+wheel zooms them, Ctrl+wheel zooms time, right-drag pans. Velocity lane: drag a line. Controller lanes: drag freehand, Shift+drag a ramp, Ctrl+drag erases. Ruler: click the upper half to locate, drag the lower half for a loop range. Ghost notes (the bass line) are another clip's." />
+                </StackPanel>
+            </Border>
+
+            <!-- A horizontal keyboard, as in an instrument's window -->
+            <Border Style="{StaticResource ConsolePanel}">
+                <StackPanel>
+                    <TextBlock Text="Horizontal keyboard" Style="{StaticResource SectionTitle}" />
+                    <acc:PianoKeyboard Orientation="Horizontal" LowKey="36" HighKey="96" Height="78" ActiveKeys="{Binding ActiveKeys}" KeyCommand="{Binding KeyCommand}" />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,10,0,0"
+                               Text="Click or slide across the keys: each key sends a PianoKeyEvent (velocity from where it is struck, soft at the back, loud at the tip). ActiveKeys light the keys the host hears: here the notes at the playhead and the keys pressed on either keyboard." />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

@@ -20,6 +20,7 @@ An open-source library of reusable audio controls and visualization components, 
 | `BandspreadDial`: recessed fine-tuning window with an endless scale wheel | ✅ |
 | `JewelLamp`: faceted jewel pilot light in a brass or chrome bezel, with bulb warm-up | ✅ |
 | `MagicEye`: electron-ray tuning indicator (round or ribbon) used as a level display | ✅ |
+| MIDI editing: `PianoRoll` (notes by velocity colour, select, move, resize, draw, erase, split, glue, ghost notes, snap), `PianoKeyboard` (vertical beside the roll, or horizontal), `VelocityLane`, `ControllerLane` and `BarBeatRuler`, all on one time axis in ticks; they publish requests and never edit data | ✅ |
 | Chicken-head knobs: `RotaryKnob KnobStyle="ChickenHead"`, with `ScaleLabels` for rotary selector switches | ✅ |
 
 All artwork is procedural vector graphics. It stays sharp at any size and DPI.

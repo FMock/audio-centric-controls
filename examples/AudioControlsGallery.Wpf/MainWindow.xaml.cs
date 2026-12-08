@@ -20,6 +20,7 @@ public partial class MainWindow : Window
         new("Inputs", "Knobs · Faders · Switches", () => new InputsView()),
         new("Displays", "Scope · Spectrum · EQ · Waveform", () => new DisplaysView()),
         new("Analysis", "Spectrogram · Goniometer · Segments", () => new AnalysisView()),
+        new("MIDI", "Piano roll · Keyboard · Lanes", () => new MidiView()),
         new("Vintage", "Tuning dials · Jewel lamp · Chicken heads", () => new VintageView()),
         new("Scaling", "Vector rendering at any size", () => new ScalingView()),
     };
