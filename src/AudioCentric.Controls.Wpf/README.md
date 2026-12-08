@@ -17,6 +17,8 @@ Realistic, DPI-independent vintage audio controls for WPF. All artwork is proced
 | `TuningDial`, `BandspreadDial` | Vintage receiver tuning dial (rotating band scales) and bandspread wheel |
 | `JewelLamp` | Faceted jewel pilot light with bulb warm-up |
 | `MagicEye` | Electron-ray tuning indicator (round or ribbon) as a level display |
+| `PianoRoll`, `PianoKeyboard` | A MIDI piano roll (select, move, resize, draw, erase, split, glue; snap; ghost notes) and a playable keyboard |
+| `VelocityLane`, `ControllerLane`, `BarBeatRuler` | Note velocities, controller curves and a bars-and-beats ruler on the roll's time axis |
 
 `RotaryKnob` also comes as a vintage chicken-head knob (`KnobStyle="ChickenHead"`), and `ScaleLabels` turns it into a labelled rotary selector.
 
