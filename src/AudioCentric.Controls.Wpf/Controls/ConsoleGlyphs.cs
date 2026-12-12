@@ -76,6 +76,9 @@ public static class ConsoleGlyphs
     /// <summary>Trash (clear or delete): a waste bin with its lid and handle, two ribs on its side.</summary>
     public static Geometry Trash { get; } = Make("M4,6 L20,6 M9.5,6 L9.5,3.5 L14.5,3.5 L14.5,6 M6,6 L7.2,21 L16.8,21 L18,6 M10,9.5 L10.3,17.5 M14,9.5 L13.7,17.5");
 
+    /// <summary>Full screen: four corners with arrows pointing out (show a display as large as the screen allows).</summary>
+    public static Geometry FullScreen { get; } = Make("M3,9 L3,3 L9,3 M3,3 L9.5,9.5 M15,3 L21,3 L21,9 M21,3 L14.5,9.5 M21,15 L21,21 L15,21 M21,21 L14.5,14.5 M9,21 L3,21 L3,15 M3,21 L9.5,14.5");
+
     /// <summary>A folder (open a location).</summary>
     public static Geometry Folder { get; } = Make("M3,6 L9,6 L11,8 L21,8 L21,19 L3,19 Z");
 

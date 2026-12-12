@@ -163,6 +163,19 @@
                 </StackPanel>
             </Border>
 
+            <!-- Tuner -->
+            <Border Style="{StaticResource ConsolePanel}">
+                <StackPanel>
+                    <TextBlock Text="Needle tuner" Style="{StaticResource SectionTitle}" />
+                    <StackPanel HorizontalAlignment="Left">
+                        <acc:TunerMeter Width="620" Height="446" Cents="{Binding TunerCents}" Note="{Binding TunerNote}" Octave="{Binding TunerOctave}"
+                                        Frequency="{Binding TunerFrequency}" AutomationProperties.Name="Tuner" />
+                        <TextBlock Style="{StaticResource Caption}" Margin="0,6,0,0"
+                                   Text="TunerMeter · a guitar tuned string by string: the needle swings into the green, the lamp goes red, yellow, then green; with no pitch the needle rests at the centre and the lamp goes dark" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
             <!-- Parts -->
             <Border Style="{StaticResource ConsolePanel}">
                 <StackPanel>

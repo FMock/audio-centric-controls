@@ -4,7 +4,7 @@ Every control is in the `acc` namespace (`xmlns:acc="https://github.com/FMock/au
 
 - [AnalogMeter](#analogmeter) · [LedBarMeter](#ledbarmeter) · [CorrelationMeter](#correlationmeter)
 - [RotaryKnob](#rotaryknob) · [PanKnob](#panknob) · [ConsoleFader](#consolefader) · [IlluminatedToggle](#illuminatedtoggle)
-- Vintage: [TuningDial](#tuningdial) · [BandspreadDial](#bandspreaddial) · [JewelLamp](#jewellamp) · [MagicEye](#magiceye) · [chicken-head knobs](#rotaryknob)
+- Vintage: [TuningDial](#tuningdial) · [BandspreadDial](#bandspreaddial) · [JewelLamp](#jewellamp) · [MagicEye](#magiceye) · [TunerMeter](#tunermeter) · [chicken-head knobs](#rotaryknob)
 - [WaveformDisplay](#waveformdisplay) · [Oscilloscope](#oscilloscope) · [SpectrumAnalyzer](#spectrumanalyzer) · [FrequencyResponseGraph](#frequencyresponsegraph)
 - MIDI: [PianoRoll](#pianoroll) · [PianoKeyboard](#pianokeyboard) · [VelocityLane](#velocitylane) · [ControllerLane](#controllerlane) · [BarBeatRuler](#barbeatruler)
 
@@ -173,7 +173,7 @@ A `ToggleButton`, so `IsChecked`, `Command`, `Click` and keyboard support work a
 | `ActualState` [null] | The engine's **result**; the lamp follows it when set |
 | `Status` [Ready] | `Pending` (amber) or `Fault` (lamp off) |
 | `OnLabel` ["ON"], `OffLabel` [""], `LampColor`, `ShowPowerIcon` | Appearance |
-| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool), `Scissors` (cut), `Close` (an X), `Power` (active / in, the IEC standby symbol), `Flatten` (reset to flat) and `Trash` (clear or delete; 0.18.0). Give an icon button an `AutomationProperties.Name` and a tooltip |
+| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool), `Scissors` (cut), `Close` (an X), `Power` (active / in, the IEC standby symbol), `Flatten` (reset to flat), `Trash` (clear or delete; 0.18.0) and `FullScreen` (four corners with arrows pointing out; 0.19.0). Give an icon button an `AutomationProperties.Name` and a tooltip |
 
 ```xml
 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="40" Height="40" Glyph="{x:Static acc:ConsoleGlyphs.Load}"
@@ -287,6 +287,25 @@ An electron-ray tuning indicator ("magic eye") used as a level display (0.15.0).
 <!-- A tube preamp's drive: shut when the first grid reaches conduction -->
 <acc:MagicEye Width="80" Height="80" Minimum="-24" Maximum="0" Value="{Binding PreampDriveDb}" />
 <acc:MagicEye Width="160" Height="60" EyeStyle="Ribbon" Value="{Binding PeakDbfs}" />
+```
+
+## TunerMeter
+
+A large needle tuner, made to be read from across a room (0.19.0). An ivory face carries a cents scale of ±`RangeCents` with the centre expanded (the last few cents before the note is in tune move the needle visibly), a broad green band within ±`InTuneCents`, yellow bands out to ±`NearCents` and red beyond; ♭ FLAT and ♯ SHARP are printed in the top corners. A long black needle with a damped movement swings over it. A jewel lamp at the top of the face lights red (far), yellow (near) and green (in tune). A dark window under the face shows the note in large letters with its accidental and octave, the frequency in Hz on the left and the cents (in the lamp's colour) on the right. The host measures the pitch; the control only shows it. The mapping and the lamp's thresholds are Core's `TunerScale` (`Deflection`, `StateOf` → `TuningState`: `None`, `Far`, `Near`, `InTune`). It keeps its 1000 × 720 proportions and scales to the space it is given.
+
+| Property | Meaning |
+|---|---|
+| `Cents` [NaN] | How far the note is from its pitch (negative = flat). NaN = no pitch: the needle rests at the centre (0), the lamp goes dark and the note shows a dash |
+| `Note` [null] | The note's letter, with ♯ or # for sharp and ♭ or b for flat ("A", "C♯", "Eb"). Null or empty shows a dash |
+| `Octave` [null] | The octave (scientific pitch notation, A4 = 440 Hz); null hides it |
+| `Frequency` [NaN] | The measured frequency in Hz; NaN hides it |
+| `RangeCents` [50], `InTuneCents` [3], `NearCents` [15] | The scale's ends, the green band and lamp, the yellow ones |
+| `NeedleDynamics` [Mechanical] | A damped movement (Core's `NeedleBallistics`), or `None` (at once) |
+| `State` (read-only), `NeedleDeflection` (read-only) | The lamp's state; the needle's present deflection (−1 … +1 across the scale) |
+
+```xml
+<acc:TunerMeter Width="900" Height="648" Cents="{Binding Cents}" Note="{Binding Note}" Octave="{Binding Octave}"
+                Frequency="{Binding FrequencyHz}" />
 ```
 
 ## WaveformDisplay

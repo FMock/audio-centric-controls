@@ -97,7 +97,7 @@ public class GlyphSwitchTests
     public void PresetsFitTheDesignBox()
     {
         foreach (var g in new[] { ConsoleGlyphs.Load, ConsoleGlyphs.Export, ConsoleGlyphs.Tape, ConsoleGlyphs.Folder,
-                                   ConsoleGlyphs.FadeIn, ConsoleGlyphs.FadeOut, ConsoleGlyphs.Crossfade, ConsoleGlyphs.Trash })
+                                   ConsoleGlyphs.FadeIn, ConsoleGlyphs.FadeOut, ConsoleGlyphs.Crossfade, ConsoleGlyphs.Trash, ConsoleGlyphs.FullScreen })
         {
             var b = g.Bounds;
             Assert.True(g.IsFrozen);
