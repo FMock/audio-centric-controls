@@ -185,6 +185,56 @@ public class MidiControlTests
     }
 
     [Fact]
+    public void AGrabbedOrDrawnNoteLightsItsRowUntilReleased()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var roll = Roll(new PianoRollNote(1, 960, 960, 64, 100));
+            Assert.Equal(-1, roll.HeldKey);
+            roll.BeginGesture(new Point(X(1200), Y(64)), ModifierKeys.None);
+            Assert.Equal(64, roll.HeldKey);                       // held while the button is down, even without moving
+            roll.ContinueGesture(new Point(X(1200), Y(67)), ModifierKeys.None);
+            Assert.Equal(67, roll.HeldKey);                       // follows the note to its new key
+            roll.EndGesture(new Point(X(1200), Y(67)));
+            Assert.Equal(-1, roll.HeldKey);
+
+            roll.Tool = PianoRollTool.Draw;
+            roll.BeginGesture(new Point(X(5000), Y(69)), ModifierKeys.None);
+            Assert.Equal(69, roll.HeldKey);
+            roll.CancelGesture();
+            Assert.Equal(-1, roll.HeldKey);
+
+            roll.Tool = PianoRollTool.Select;
+            roll.BeginGesture(new Point(X(12000), Y(61)), ModifierKeys.None);   // a marquee holds no row
+            Assert.Equal(-1, roll.HeldKey);
+            roll.EndGesture(new Point(X(12000), Y(61)));
+        });
+    }
+
+    [Fact]
+    public void TheHighlightedRowIsBrighterThanItsNeighbours()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var roll = Roll();
+            var plain = RenderHelper.Render(roll, new Size(768, 120));
+            roll.HighlightedKey = 67;
+            var lit = RenderHelper.Render(roll, new Size(768, 120));
+            RenderHelper.MaybeSave(lit, "midi-pianoroll-highlight");
+            // Between grid lines (every 12 px), in the middle of the rows of G (lit) and A (not).
+            Assert.True(Green(lit, 6, Y(67)) > Green(plain, 6, Y(67)) + 15);
+            Assert.Equal(Green(plain, 6, Y(69)), Green(lit, 6, Y(69)));
+        });
+    }
+
+    private static int Green(System.Windows.Media.Imaging.BitmapSource bmp, double x, double y)
+    {
+        var px = new byte[4];
+        bmp.CopyPixels(new Int32Rect((int)x, (int)y, 1, 1), px, 4, 0);
+        return px[1];
+    }
+
+    [Fact]
     public void ZoomAndScrollStayInRange()
     {
         RenderHelper.RunSta(() =>

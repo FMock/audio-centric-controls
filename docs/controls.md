@@ -446,8 +446,9 @@ Five controls for a MIDI editor (0.16.0). They share one time axis in **ticks** 
 | `EditCommand` | `PianoRollEditRequest`: Move (`DeltaTicks`, `DeltaKeys`), ResizeStart, ResizeEnd, Draw (`Tick`, `Key`, `Length`), Erase, Split (`Tick`), Glue; `NoteIds`, `IsFine` |
 | `SelectCommand` | `PianoRollSelectRequest`: ids and Replace, Add (Shift) or Toggle (Ctrl). A click on empty space sends Replace with none |
 | `AuditionCommand` | `PianoKeyEvent`s for a grabbed (or drawn) note, so the host can sound it |
+| `HighlightedKey` [−1 = none] | A key whose row is lit, for a key held elsewhere (the keyboard beside the roll) (0.17.0) |
 
-Mouse: Select clicks, marquees and drags notes (or their edges, which resize); grabbing a selected note moves the whole selection. Draw draws in an empty cell (drag for its length) and selects on a note. Erase marks what it passes over and sends one request on release. Wheel scrolls the keys, Shift+wheel zooms them, Ctrl+wheel zooms time, right-drag pans. `ScrollKeys`, `ZoomKeys`, `FitTo(start, end, lowKey, highKey)` and `Viewport` (Core's `PianoRollViewport`: mapping, `HitTest`, `NotesIn`) are public. The roll handles no editing keys: the host binds its own (arrows, Delete …).
+Mouse: Select clicks, marquees and drags notes (or their edges, which resize); grabbing a selected note moves the whole selection. While a note is grabbed, resized or drawn its row is lit, following it to a new key, until the button is released (`HeldKey`, read-only; 0.17.0). Draw draws in an empty cell (drag for its length) and selects on a note. Erase marks what it passes over and sends one request on release. Wheel scrolls the keys, Shift+wheel zooms them, Ctrl+wheel zooms time, right-drag pans. `ScrollKeys`, `ZoomKeys`, `FitTo(start, end, lowKey, highKey)` and `Viewport` (Core's `PianoRollViewport`: mapping, `HitTest`, `NotesIn`) are public. The roll handles no editing keys: the host binds its own (arrows, Delete …).
 
 ```xml
 <acc:PianoRoll Notes="{Binding Notes}" GhostNotes="{Binding Ghosts}" Tool="{Binding Tool}" SnapTicks="{Binding Snap}"
