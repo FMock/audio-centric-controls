@@ -228,6 +228,8 @@
                                                        Glyph="{x:Static acc:ConsoleGlyphs.Folder}" ToolTip="Folder (latching)" AutomationProperties.Name="Folder" />
                                 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="44" Height="44" LampColor="#FFFF3A26" Margin="0,0,6,0"
                                                        Glyph="{x:Static acc:ConsoleGlyphs.Trash}" ToolTip="Clear" AutomationProperties.Name="Clear" />
+                                <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="44" Height="44" LampColor="#FFE8C77A" Margin="0,0,6,0"
+                                                       Glyph="{x:Static acc:ConsoleGlyphs.FullScreen}" ToolTip="Full screen (latching)" AutomationProperties.Name="Full screen" />
                                 <acc:IlluminatedToggle Mode="Momentary" LampColor="#FFE8C77A" Glyph="{x:Static acc:ConsoleGlyphs.Tape}" Margin="0,0,6,0"
                                                        ToolTip="Mix down (push button)" AutomationProperties.Name="Mix down, push button" />
                                 <acc:IlluminatedToggle SwitchStyle="SquareCap" Width="44" Height="44" LampColor="#FF6CE04A" Margin="0,0,6,0" IsChecked="True"

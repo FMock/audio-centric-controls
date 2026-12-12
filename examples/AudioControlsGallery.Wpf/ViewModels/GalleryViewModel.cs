@@ -156,6 +156,41 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
     public string RmsText { get => _rmsText; private set => Set(ref _rmsText, value); }
     public string CorrelationText { get => _correlationText; private set => Set(ref _correlationText, value); }
 
+    // ---- Tuner demo: a guitar being tuned, string by string ------------------------------------------------------
+
+    private static readonly (string Note, int Octave, double Hz)[] Strings =
+        [("E", 2, 82.41), ("A", 2, 110.0), ("D", 3, 146.83), ("G", 3, 196.0), ("B", 3, 246.94), ("E", 4, 329.63)];
+    private double _tunerCents = double.NaN, _tunerFrequency = double.NaN;
+    private string? _tunerNote;
+    private int? _tunerOctave;
+
+    public double TunerCents { get => _tunerCents; private set => Set(ref _tunerCents, value); }
+    public string? TunerNote { get => _tunerNote; private set => Set(ref _tunerNote, value); }
+    public int? TunerOctave { get => _tunerOctave; private set => Set(ref _tunerOctave, value); }
+    public double TunerFrequency { get => _tunerFrequency; private set => Set(ref _tunerFrequency, value); }
+
+    // Each string gets 7 s: it starts out of tune (alternately flat and sharp), is brought up to pitch over about four
+    // seconds with a little waver, rings in tune, then 1 s of silence before the next.
+    private void UpdateTuner(double seconds)
+    {
+        const double Period = 7;
+        int index = (int)(seconds / Period);
+        double t = seconds - index * Period;
+        var s = Strings[index % Strings.Length];
+        if (t > Period - 1)
+        {
+            TunerCents = double.NaN;
+            TunerFrequency = double.NaN;
+            return;
+        }
+        double start = index % 2 == 0 ? -38 : 31;
+        double cents = start * Math.Exp(-t / 1.1) + 1.2 * Math.Sin(seconds * 7.3) * Math.Exp(-t / 3);
+        TunerNote = s.Note;
+        TunerOctave = s.Octave;
+        TunerCents = cents;
+        TunerFrequency = s.Hz * Math.Pow(2, cents / 1200);
+    }
+
     private void OnFrame(object? sender, EventArgs e)
     {
         var now = ((RenderingEventArgs)e).RenderingTime;
@@ -173,6 +208,7 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
         PeakLeft = _engine.Left.ReadPeakDbfs();
         PeakRight = _engine.Right.ReadPeakDbfs();
         UpdateMaster();
+        UpdateTuner(now.TotalSeconds);
         bool wasValid = CorrelationValid;
         Correlation = _engine.Correlation.Value;
         if (wasValid != CorrelationValid) OnPropertyChanged(nameof(CorrelationValid));
