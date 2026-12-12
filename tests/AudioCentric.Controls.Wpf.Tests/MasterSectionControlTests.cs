@@ -97,7 +97,7 @@ public class GlyphSwitchTests
     public void PresetsFitTheDesignBox()
     {
         foreach (var g in new[] { ConsoleGlyphs.Load, ConsoleGlyphs.Export, ConsoleGlyphs.Tape, ConsoleGlyphs.Folder,
-                                   ConsoleGlyphs.FadeIn, ConsoleGlyphs.FadeOut, ConsoleGlyphs.Crossfade })
+                                   ConsoleGlyphs.FadeIn, ConsoleGlyphs.FadeOut, ConsoleGlyphs.Crossfade, ConsoleGlyphs.Trash })
         {
             var b = g.Bounds;
             Assert.True(g.IsFrozen);
@@ -117,7 +117,8 @@ public class GlyphSwitchTests
             row.Children.Add(new IlluminatedToggle { SwitchStyle = IlluminatedToggleStyle.SquareCap, Width = 48, Height = 48, Glyph = ConsoleGlyphs.Load });
             row.Children.Add(new IlluminatedToggle { SwitchStyle = IlluminatedToggleStyle.SquareCap, Width = 48, Height = 48, Glyph = ConsoleGlyphs.Tape, IsChecked = true });
             row.Children.Add(new IlluminatedToggle { Glyph = ConsoleGlyphs.Folder });
-            var bmp = RenderHelper.Render(row, new Size(200, 48), 144);
+            row.Children.Add(new IlluminatedToggle { SwitchStyle = IlluminatedToggleStyle.SquareCap, Width = 48, Height = 48, Glyph = ConsoleGlyphs.Trash });
+            var bmp = RenderHelper.Render(row, new Size(250, 48), 144);
             RenderHelper.MaybeSave(bmp, "glyph-switches-144");
             Assert.True(RenderHelper.InkCoverage(bmp) > 0.3);
 

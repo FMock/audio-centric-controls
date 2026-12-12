@@ -173,7 +173,7 @@ A `ToggleButton`, so `IsChecked`, `Command`, `Click` and keyboard support work a
 | `ActualState` [null] | The engine's **result**; the lamp follows it when set |
 | `Status` [Ready] | `Pending` (amber) or `Fault` (lamp off) |
 | `OnLabel` ["ON"], `OffLabel` [""], `LampColor`, `ShowPowerIcon` | Appearance |
-| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool), `Scissors` (cut), `Close` (an X), `Power` (active / in, the IEC standby symbol) and `Flatten` (reset to flat). Give an icon button an `AutomationProperties.Name` and a tooltip |
+| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool), `Scissors` (cut), `Close` (an X), `Power` (active / in, the IEC standby symbol), `Flatten` (reset to flat) and `Trash` (clear or delete; 0.18.0). Give an icon button an `AutomationProperties.Name` and a tooltip |
 
 ```xml
 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="40" Height="40" Glyph="{x:Static acc:ConsoleGlyphs.Load}"
@@ -440,7 +440,7 @@ Five controls for a MIDI editor (0.16.0). They share one time axis in **ticks** 
 | `Notes`, `GhostNotes` | `PianoRollNote`s (an id the host chooses, start and length in ticks, key, velocity, `IsSelected`). Ghosts (other clips or tracks) are drawn faintly and never edited |
 | `LowKey` [36], `HighKey` [84] (two-way) | The key axis at the bottom and top edges (key k fills [k, k + 1)) |
 | `Tool` [Select] | `PianoRollTool`: Select, Draw, Erase, Split, Glue |
-| `ClipStartTick`, `ClipEndTick` [NaN] | The edited clip; outside it is shaded |
+| `ClipStartTick`, `ClipEndTick` [NaN] | The edited clip; outside it the background is shaded, under the grid, so the grid reads the same there (0.17.1) |
 | `DefaultNoteLength` [0 = the snap step] | A drawn note's length on a click |
 | `MiddleCOctave` [4] | Note names: C4 is key 60 (some hosts say C3) |
 | `EditCommand` | `PianoRollEditRequest`: Move (`DeltaTicks`, `DeltaKeys`), ResizeStart, ResizeEnd, Draw (`Tick`, `Key`, `Length`), Erase, Split (`Tick`), Glue; `NoteIds`, `IsFine` |

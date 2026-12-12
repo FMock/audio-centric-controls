@@ -73,6 +73,9 @@ public static class ConsoleGlyphs
     /// <summary>Glue (join): two blocks pushed together by arrows from either side.</summary>
     public static Geometry Glue { get; } = Make("M3,12 L8,12 M6,9.5 L8.5,12 L6,14.5 M21,12 L16,12 M18,9.5 L15.5,12 L18,14.5 M10,7 L10,17 L14,17 L14,7 Z");
 
+    /// <summary>Trash (clear or delete): a waste bin with its lid and handle, two ribs on its side.</summary>
+    public static Geometry Trash { get; } = Make("M4,6 L20,6 M9.5,6 L9.5,3.5 L14.5,3.5 L14.5,6 M6,6 L7.2,21 L16.8,21 L18,6 M10,9.5 L10.3,17.5 M14,9.5 L13.7,17.5");
+
     /// <summary>A folder (open a location).</summary>
     public static Geometry Folder { get; } = Make("M3,6 L9,6 L11,8 L21,8 L21,19 L3,19 Z");
 
