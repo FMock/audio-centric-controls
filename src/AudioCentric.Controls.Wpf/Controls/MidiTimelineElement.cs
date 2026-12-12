@@ -108,14 +108,18 @@ public abstract class MidiTimelineElement : FrameworkElement
 
     internal static Color ColorOf(uint argb) => Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
 
+    // Grid line strengths on the dark green screen: bars strongest, then beats, then the snap step's subdivisions, which
+    // must still read clearly enough to place a note by eye (at 0.07 they all but vanished on most monitors).
+    internal const double GridBarAlpha = 0.42, GridBeatAlpha = 0.26, GridSubdivisionAlpha = 0.15;
+
     /// <summary>Draws the vertical grid lines over <paramref name="area"/>.</summary>
     protected void DrawTimeGrid(DrawingContext dc, Rect area, bool showSubdivisions = true)
     {
         var (s, e) = EffectiveRange;
         double ppt = area.Width / (e - s);
-        var bar = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.34)), 1);
-        var beat = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.16)), 1);
-        var sub = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.07)), 1);
+        var bar = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, GridBarAlpha)), 1);
+        var beat = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, GridBeatAlpha)), 1);
+        var sub = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, GridSubdivisionAlpha)), 1);
         foreach (var line in Grid.Lines(s, e, ppt, showSubdivisions ? SnapTicks : 0))
         {
             double x = Math.Round(area.Left + (line.Tick - s) * ppt) + 0.5;

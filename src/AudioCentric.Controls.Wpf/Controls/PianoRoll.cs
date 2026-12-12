@@ -17,7 +17,8 @@ namespace AudioCentric.Controls.Wpf.Controls;
 /// their edges; Draw draws a note in an empty cell (drag for its length) and acts as Select on a note; Erase erases what it
 /// passes over; Split and Glue act on the clicked note. Alt is the fine modifier: no snap. Wheel scrolls the keys,
 /// Shift+wheel zooms them, Ctrl+wheel zooms time around the pointer, right-drag pans. Esc cancels a gesture. Grabbed notes
-/// are sent to <see cref="AuditionCommand"/> so the host can sound them.
+/// are sent to <see cref="AuditionCommand"/> so the host can sound them, and their row is lit until the button is released
+/// (<see cref="HeldKey"/>; <see cref="HighlightedKey"/> lights one for the host).
 /// </para>
 /// </summary>
 public class PianoRoll : MidiTimelineElement
@@ -98,6 +99,14 @@ public class PianoRoll : MidiTimelineElement
     public int MiddleCOctave { get => (int)GetValue(MiddleCOctaveProperty); set => SetValue(MiddleCOctaveProperty, value); }
     public static readonly DependencyProperty MiddleCOctaveProperty = DependencyProperty.Register(
         nameof(MiddleCOctave), typeof(int), typeof(PianoRoll), new FrameworkPropertyMetadata(4, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    /// <summary>
+    /// A key whose row is lit (−1 = none), for a key held elsewhere, such as on the <see cref="PianoKeyboard"/> beside the
+    /// roll. The roll lights the row of a note it is grabbing or drawing by itself (<see cref="HeldKey"/>).
+    /// </summary>
+    public int HighlightedKey { get => (int)GetValue(HighlightedKeyProperty); set => SetValue(HighlightedKeyProperty, value); }
+    public static readonly DependencyProperty HighlightedKeyProperty = DependencyProperty.Register(
+        nameof(HighlightedKey), typeof(int), typeof(PianoRoll), new FrameworkPropertyMetadata(-1, FrameworkPropertyMetadataOptions.AffectsRender));
 
     /// <summary>Receives a <see cref="PianoRollEditRequest"/> for each stage of an edit gesture.</summary>
     public ICommand? EditCommand { get => (ICommand?)GetValue(EditCommandProperty); set => SetValue(EditCommandProperty, value); }
@@ -183,8 +192,8 @@ public class PianoRoll : MidiTimelineElement
 
         // Key rows: black keys darker, a line under every C.
         var blackRow = VintageArt.Frozen(Color.FromArgb(90, 0, 0, 0));
-        var cLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.22)), 1);
-        var rowLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.05)), 1);
+        var cLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.30)), 1);
+        var rowLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.11)), 1);
         double rowHeight = vp.RowHeight;
         for (int k = Math.Max(0, (int)Math.Floor(vp.LowKey)); k < Math.Min(128, (int)Math.Ceiling(vp.HighKey)); k++)
         {
@@ -196,6 +205,11 @@ public class PianoRoll : MidiTimelineElement
         }
 
         DrawTimeGrid(dc, area);
+
+        // The held row(s): the key of the note being grabbed, resized or drawn, and the host's HighlightedKey.
+        int held = HeldKey;
+        if (held >= 0) DrawRowHighlight(dc, vp, held, size);
+        if (HighlightedKey is >= 0 and <= 127 && HighlightedKey != held) DrawRowHighlight(dc, vp, HighlightedKey, size);
 
         // The area outside the edited clip.
         var shade = VintageArt.Frozen(Color.FromArgb(110, 0, 0, 0));
@@ -242,6 +256,23 @@ public class PianoRoll : MidiTimelineElement
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// The key whose row the roll's own gesture holds lit (−1 = none): the grabbed note's key, following it while dragged,
+    /// or the key a note is being drawn on, until the button is released.
+    /// </summary>
+    public int HeldKey => _gesture is Gesture.Move or Gesture.ResizeStart or Gesture.ResizeEnd or Gesture.Draw ? _auditionKey : -1;
+
+    private static void DrawRowHighlight(DrawingContext dc, PianoRollViewport vp, int key, Size size)
+    {
+        double top = vp.YOf(key + 1), bottom = vp.YOf(key);
+        if (bottom < 0 || top > size.Height) return;
+        dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.20)), null, new Rect(0, top, size.Width, bottom - top));
+        var edge = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.55)), 1);
+        double y0 = Math.Round(top) + 0.5, y1 = Math.Round(bottom) - 0.5;
+        dc.DrawLine(edge, new Point(0, y0), new Point(size.Width, y0));
+        dc.DrawLine(edge, new Point(0, y1), new Point(size.Width, y1));
     }
 
     private static Rect? DrawNoteRect(DrawingContext dc, PianoRollViewport vp, PianoRollNote n, Brush fill, Pen edge, Size size)
@@ -584,6 +615,7 @@ public class PianoRoll : MidiTimelineElement
         _auditionKey = key;
         _auditionVelocity = velocity;
         Send(AuditionCommand, new PianoKeyEvent(key, velocity, true));
+        InvalidateVisual();   // the held row follows the key
     }
 
     private void EndAudition()
@@ -591,6 +623,7 @@ public class PianoRoll : MidiTimelineElement
         if (_auditionKey < 0) return;
         Send(AuditionCommand, new PianoKeyEvent(_auditionKey, _auditionVelocity, false));
         _auditionKey = -1;
+        InvalidateVisual();
     }
 
     private void UpdateCursor(Point? p)
