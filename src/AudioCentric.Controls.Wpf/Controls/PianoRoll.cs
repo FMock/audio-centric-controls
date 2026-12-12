@@ -190,10 +190,18 @@ public class PianoRoll : MidiTimelineElement
         var vp = Viewport;
         dc.DrawRectangle(PanelBrush(), null, area);
 
+        // The area outside the edited clip is shaded under the rows and the grid, so the grid reads
+        // the same on both sides of the clip's edges (drawn over it, it dimmed every line there).
+        var shade = VintageArt.Frozen(Color.FromArgb(110, 0, 0, 0));
+        double clipStartX = double.IsNaN(ClipStartTick) ? double.NaN : Math.Clamp(vp.XOf(ClipStartTick), 0, size.Width);
+        double clipEndX = double.IsNaN(ClipEndTick) ? double.NaN : Math.Clamp(vp.XOf(ClipEndTick), 0, size.Width);
+        if (clipStartX > 0) dc.DrawRectangle(shade, null, new Rect(0, 0, clipStartX, size.Height));
+        if (clipEndX < size.Width) dc.DrawRectangle(shade, null, new Rect(clipEndX, 0, size.Width - clipEndX, size.Height));
+
         // Key rows: black keys darker, a line under every C.
         var blackRow = VintageArt.Frozen(Color.FromArgb(90, 0, 0, 0));
-        var cLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.30)), 1);
-        var rowLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.11)), 1);
+        var cLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.45)), 1);
+        var rowLine = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Graticule, 0.20)), 1);
         double rowHeight = vp.RowHeight;
         for (int k = Math.Max(0, (int)Math.Floor(vp.LowKey)); k < Math.Min(128, (int)Math.Ceiling(vp.HighKey)); k++)
         {
@@ -211,21 +219,12 @@ public class PianoRoll : MidiTimelineElement
         if (held >= 0) DrawRowHighlight(dc, vp, held, size);
         if (HighlightedKey is >= 0 and <= 127 && HighlightedKey != held) DrawRowHighlight(dc, vp, HighlightedKey, size);
 
-        // The area outside the edited clip.
-        var shade = VintageArt.Frozen(Color.FromArgb(110, 0, 0, 0));
+        // The edited clip's edges, over the grid.
         var clipEdge = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(PlotArt.Amber, 0.45)), 1);
-        if (!double.IsNaN(ClipStartTick))
-        {
-            double x = Math.Clamp(vp.XOf(ClipStartTick), 0, size.Width);
-            if (x > 0) dc.DrawRectangle(shade, null, new Rect(0, 0, x, size.Height));
-            dc.DrawLine(clipEdge, new Point(Math.Round(x) + 0.5, 0), new Point(Math.Round(x) + 0.5, size.Height));
-        }
-        if (!double.IsNaN(ClipEndTick))
-        {
-            double x = Math.Clamp(vp.XOf(ClipEndTick), 0, size.Width);
-            if (x < size.Width) dc.DrawRectangle(shade, null, new Rect(x, 0, size.Width - x, size.Height));
-            dc.DrawLine(clipEdge, new Point(Math.Round(x) - 0.5, 0), new Point(Math.Round(x) - 0.5, size.Height));
-        }
+        if (!double.IsNaN(clipStartX))
+            dc.DrawLine(clipEdge, new Point(Math.Round(clipStartX) + 0.5, 0), new Point(Math.Round(clipStartX) + 0.5, size.Height));
+        if (!double.IsNaN(clipEndX))
+            dc.DrawLine(clipEdge, new Point(Math.Round(clipEndX) - 0.5, 0), new Point(Math.Round(clipEndX) - 0.5, size.Height));
 
         // Ghost notes, then the notes.
         if (GhostNotes is { Count: > 0 } ghosts)

@@ -227,6 +227,27 @@ public class MidiControlTests
         });
     }
 
+    [Fact]
+    public void GridReadsTheSameOutsideTheClip()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var roll = Roll();
+            roll.ClipStartTick = 0;
+            roll.ClipEndTick = 3840;    // bar 1 ends at 192 px; the rest is shaded
+            var bmp = RenderHelper.Render(roll, new Size(768, 120));
+            RenderHelper.MaybeSave(bmp, "midi-pianoroll-clip-shade");
+            // A subdivision line (every 12 px) against the cell beside it, in the same row, inside and beyond the clip.
+            double y = Y(64);
+            int inside = Green(bmp, X(240), y) - Green(bmp, X(240) - 6, y);
+            int outside = Green(bmp, X(3840 + 240), y) - Green(bmp, X(3840 + 240) - 6, y);
+            Assert.True(inside > 5);
+            Assert.True(outside >= inside, $"line contrast inside {inside}, outside {outside}");
+            // The outside is still darker.
+            Assert.True(Green(bmp, X(3840 + 240) - 6, y) < Green(bmp, X(240) - 6, y));
+        });
+    }
+
     private static int Green(System.Windows.Media.Imaging.BitmapSource bmp, double x, double y)
     {
         var px = new byte[4];

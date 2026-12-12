@@ -110,7 +110,7 @@ public abstract class MidiTimelineElement : FrameworkElement
 
     // Grid line strengths on the dark green screen: bars strongest, then beats, then the snap step's subdivisions, which
     // must still read clearly enough to place a note by eye (at 0.07 they all but vanished on most monitors).
-    internal const double GridBarAlpha = 0.42, GridBeatAlpha = 0.26, GridSubdivisionAlpha = 0.15;
+    internal const double GridBarAlpha = 0.62, GridBeatAlpha = 0.42, GridSubdivisionAlpha = 0.28;
 
     /// <summary>Draws the vertical grid lines over <paramref name="area"/>.</summary>
     protected void DrawTimeGrid(DrawingContext dc, Rect area, bool showSubdivisions = true)
