@@ -79,6 +79,9 @@ public static class ConsoleGlyphs
     /// <summary>Full screen: four corners with arrows pointing out (show a display as large as the screen allows).</summary>
     public static Geometry FullScreen { get; } = Make("M3,9 L3,3 L9,3 M3,3 L9.5,9.5 M15,3 L21,3 L21,9 M21,3 L14.5,9.5 M21,15 L21,21 L15,21 M21,21 L14.5,14.5 M9,21 L3,21 L3,15 M3,21 L9.5,14.5");
 
+    /// <summary>The trim tool: a clip's two edges as brackets, with a double arrow between them (0.20.0).</summary>
+    public static Geometry Trim { get; } = Make("M9,4 L4,4 L4,20 L9,20 M15,4 L20,4 L20,20 L15,20 M8,12 L16,12 M10.5,9.5 L8,12 L10.5,14.5 M13.5,9.5 L16,12 L13.5,14.5");
+
     /// <summary>A folder (open a location).</summary>
     public static Geometry Folder { get; } = Make("M3,6 L9,6 L11,8 L21,8 L21,19 L3,19 Z");
 

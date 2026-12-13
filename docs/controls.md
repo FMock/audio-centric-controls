@@ -173,7 +173,7 @@ A `ToggleButton`, so `IsChecked`, `Command`, `Click` and keyboard support work a
 | `ActualState` [null] | The engine's **result**; the lamp follows it when set |
 | `Status` [Ready] | `Pending` (amber) or `Fault` (lamp off) |
 | `OnLabel` ["ON"], `OffLabel` [""], `LampColor`, `ShowPowerIcon` | Appearance |
-| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool), `Scissors` (cut), `Close` (an X), `Power` (active / in, the IEC standby symbol), `Flatten` (reset to flat), `Trash` (clear or delete; 0.18.0) and `FullScreen` (four corners with arrows pointing out; 0.19.0). Give an icon button an `AutomationProperties.Name` and a tooltip |
+| `Glyph` [null] | Icon-only button (`SquareCap` and `PushButton`): a stroked geometry in a 24 × 24 box, engraved on the cap in place of the legend. Presets in `ConsoleGlyphs`: `Load`, `Export`, `Tape` (cassette, for mixdown), `Folder`, `Hand` (move tool), `Scissors` (cut), `Close` (an X), `Power` (active / in, the IEC standby symbol), `Flatten` (reset to flat), `Trash` (clear or delete; 0.18.0), `FullScreen` (four corners with arrows pointing out; 0.19.0) and `Trim` (a clip's edges as brackets with a double arrow; 0.20.0). Give an icon button an `AutomationProperties.Name` and a tooltip |
 
 ```xml
 <acc:IlluminatedToggle SwitchStyle="SquareCap" Mode="Momentary" Width="40" Height="40" Glyph="{x:Static acc:ConsoleGlyphs.Load}"
@@ -190,7 +190,7 @@ A tape-transport button: play, stop, record, pause, rewind, fast forward or retu
 
 | Property | Meaning |
 |---|---|
-| `Function` [Play] | `Play`, `Stop`, `Record`, `Pause`, `Rewind`, `FastForward`, `ReturnToZero`: the symbol (`TransportGlyphs`, filled, IEC 60417 style), the default lamp colour and the automation name ("Fast forward") |
+| `Function` [Play] | `Play`, `Stop`, `Record`, `Pause`, `Rewind`, `FastForward`, `ReturnToZero`, `Loop`: the symbol (`TransportGlyphs`, filled, IEC 60417 style; `Loop` is two arrows round a loop), the default lamp colour (play and loop green, record red, pause amber, the rest warm white) and the automation name ("Fast forward") |
 | `TransportStyle` [IlluminatedSquare] | The era, below |
 | `Mode` [Momentary] | `Latching` makes it a toggle |
 | `ActualState` [null] | The transport's mode; lights the lamp or latches the key. Null follows `IsChecked` |
@@ -208,6 +208,7 @@ The artwork scales uniformly to the size it is given; it never asks for more tha
 ```xml
 <acc:TransportButton Function="Play" TransportStyle="PianoKey" Command="{Binding PlayCommand}" ActualState="{Binding IsPlaying, Mode=OneWay}" />
 <acc:TransportButton Function="Record" Command="{Binding RecordCommand}" ActualState="{Binding IsRecording, Mode=OneWay}" />
+<acc:TransportButton Function="Loop" Command="{Binding ToggleLoopCommand}" ActualState="{Binding IsLoopOn, Mode=OneWay}" />
 ```
 
 The gallery's **Tape transport** section (Inputs page) shows every style driving one simulated transport.
@@ -320,9 +321,10 @@ A large needle tuner, made to be read from across a room (0.19.0). An ivory face
 | `IsMoveMode` [false], `MoveCommand` | Move mode: the pointer is a hand; dragging inside the selection, or on a region, sends `WaveformMoveRequest(Target, RegionIndex, Delta, Phase)` to the command (`Started`, `Moving`, `Completed`, or `Cancelled` on Esc). `Delta` is whole samples from the start of the gesture and never moves the target before 0. The host moves its data; the display moves its own selection along. Elsewhere the mouse selects as usual |
 | `WaveformRegion.FadeIn`, `FadeOut` [null] | `WaveformFade(Start, End, Curve, IsCrossfade)` (0.12.0): a labelled, tinted block with the gain curve across it. `Curve` (0.14.0: `Linear`, `EqualPower`, `Logarithmic`, `Exponential`, `SCurve`; `WaveformFadeCurves.Name`/`Tag`) is named on the label, e.g. "FADE IN · LOG". The two halves of a crossfade cross in an X, in their own colour. The trace itself is not changed: the host's `IWaveformSource` should supply the faded audio |
 | `EditedFade` [null] (two-way), `FadeChangeCommand` | A `WaveformFadeId(RegionIndex, Side)` shows a handle at each end of that fade. Dragging one sends `WaveformFadeChange(Fade, Handle, Position, Phase)`; the host decides what is possible and replaces `Regions`. Esc during a drag cancels it (with the original position). Otherwise Esc, or a click outside the fade, sets `EditedFade` to null |
+| `IsTrimMode` [false], `EditedRegion` [−1] (two-way), `TrimCommand` | Trimming (0.20.0). In trim mode every region has a bracket handle at each edge ("[" at the start, "]" at the end, the grip just inside the region); `EditedRegion` gives one region those handles in any mode (Esc, or a click outside it, sets it back to −1). Dragging a handle sends `WaveformTrimRequest(Edge, Position, Phase)`, where `Edge` is a `WaveformEdgeId(RegionIndex, Edge)` (`WaveformRegionEdge.Start`/`End`) and `Position` the whole sample the edge is dragged to (never before 0; `Started` = where it is, `Cancelled` on Esc = where it was). The host decides how far the edge can go and replaces `Regions`; while dragging, the region's length is shown. Where two edges meet, the region the pointer is over wins |
 | `RegionToggleCommand` [null] | Receives the index of a Ctrl+clicked region (0.11.0), so a host can offer a selection of several regions and show it with `IsHighlighted`. The playhead and sample selection are unchanged. `RequestRegionToggle(sample)` does the same from code |
 
-Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`, `RegionIndexAt(sample)`, `IsInSelection(sample)`, `FadeAt(sample)` and `FadeAt(point)` (e.g. for a context menu), `FadeHandleAt(x)`. Mouse: click places the playhead, drag selects, the wheel zooms at the pointer, Shift+wheel or right-drag scrolls, Ctrl+wheel zooms the amplitude. Keys: arrows, +/−, Home/End, 0, Esc.
+Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`, `RegionIndexAt(sample)`, `IsInSelection(sample)`, `FadeAt(sample)` and `FadeAt(point)` (e.g. for a context menu), `FadeHandleAt(x)`, `TrimHandleAt(x)`, `HasTrimHandles(index)`. Mouse: click places the playhead, drag selects, the wheel zooms at the pointer, Shift+wheel or right-drag scrolls, Ctrl+wheel zooms the amplitude. Keys: arrows, +/−, Home/End, 0, Esc.
 
 ```xml
 <acc:WaveformDisplay Height="240" Source="{Binding Recording}" Playhead="{Binding Playhead}"

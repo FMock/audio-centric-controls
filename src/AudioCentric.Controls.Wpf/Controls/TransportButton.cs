@@ -24,6 +24,8 @@ public enum TransportFunction
     FastForward,
     /// <summary>Return to zero: a bar and two triangles pointing at it, warm-white lamp.</summary>
     ReturnToZero,
+    /// <summary>Loop (repeat a range): two arrows chasing each other round a loop, green lamp. Usually latching, or lit from the host's loop state.</summary>
+    Loop,
 }
 
 /// <summary>The look of a <see cref="TransportButton"/>, each modelled on an era of tape-machine transport.</summary>
@@ -57,7 +59,7 @@ public enum TransportButtonStyle
 }
 
 /// <summary>
-/// A tape-transport button (play, stop, record, pause, rewind, fast forward, return to zero) in one of several
+/// A tape-transport button (play, stop, record, pause, rewind, fast forward, return to zero, loop) in one of several
 /// vintage styles (<see cref="TransportStyle"/>). It is momentary by default: it sends its command when clicked,
 /// and the lamp (or the latched key) shows <see cref="ActualState"/>, the mode the host's transport is really in.
 /// Keyboard (Space, Enter), commands and UI Automation come from <see cref="ToggleButton"/>; the automation name
@@ -111,10 +113,10 @@ public class TransportButton : ToggleButton
     /// <summary>The lamp colour actually used.</summary>
     public Color EffectiveLampColor => LampColor ?? DefaultLampColor(Function);
 
-    /// <summary>The conventional lamp colour of a function: play green, record red, pause amber, the rest warm white.</summary>
+    /// <summary>The conventional lamp colour of a function: play and loop green, record red, pause amber, the rest warm white.</summary>
     public static Color DefaultLampColor(TransportFunction function) => function switch
     {
-        TransportFunction.Play => Color.FromRgb(0x5C, 0xE0, 0x40),
+        TransportFunction.Play or TransportFunction.Loop => Color.FromRgb(0x5C, 0xE0, 0x40),
         TransportFunction.Record => Color.FromRgb(0xFF, 0x3A, 0x26),
         TransportFunction.Pause => Color.FromRgb(0xFF, 0xB0, 0x1E),
         _ => Color.FromRgb(0xF4, 0xEE, 0xDC),

@@ -29,6 +29,11 @@ namespace AudioCentric.Controls.Wpf.Controls;
 /// <see cref="EditedFade"/> adds a handle at each end of a fade. Dragging one sends <see cref="WaveformFadeChange"/>s to
 /// <see cref="FadeChangeCommand"/>; Esc, or a click outside the fade, ends the editing.
 /// </para>
+/// <para>
+/// Trimming: in <see cref="IsTrimMode"/> every region has a bracket handle at each edge, and so does the
+/// <see cref="EditedRegion"/> in any mode. Dragging one sends <see cref="WaveformTrimRequest"/>s to
+/// <see cref="TrimCommand"/> (the host changes where its clip starts or ends); Esc during the drag cancels it.
+/// </para>
 /// </summary>
 public class WaveformDisplay : FrameworkElement
 {
@@ -45,7 +50,7 @@ public class WaveformDisplay : FrameworkElement
     private Size _size; // arranged size (RenderSize is not updated until ArrangeOverride returns)
     private IWaveformSource? _subscribed;
 
-    private enum DragMode { None, Select, Pan, Move, Fade }
+    private enum DragMode { None, Select, Pan, Move, Fade, Trim }
     private DragMode _drag;
     private WaveformMoveTarget _moveTarget;
     private int _moveIndex;
@@ -55,6 +60,8 @@ public class WaveformDisplay : FrameworkElement
     private WaveformFadeId? _dragFade;
     private WaveformFadeHandle _dragHandle;
     private double _dragFadeOrigin, _dragFadeOffset, _dragFadePosition;
+    private WaveformEdgeId? _trimEdge, _hoverEdge;
+    private double _trimOrigin, _trimOffset, _trimPosition;
     private double _dragAnchorSample;
     private Point _dragStartPoint;
     private double _panStartView;
@@ -166,6 +173,66 @@ public class WaveformDisplay : FrameworkElement
     public ICommand? FadeChangeCommand { get => (ICommand?)GetValue(FadeChangeCommandProperty); set => SetValue(FadeChangeCommandProperty, value); }
     public static readonly DependencyProperty FadeChangeCommandProperty = DependencyProperty.Register(
         nameof(FadeChangeCommand), typeof(ICommand), typeof(WaveformDisplay), new FrameworkPropertyMetadata(null));
+
+    /// <summary>
+    /// Trim mode: every region has a bracket handle at each edge, and dragging one sends <see cref="WaveformTrimRequest"/>s
+    /// to <see cref="TrimCommand"/>. Away from the edges the mouse does what it otherwise does.
+    /// </summary>
+    public bool IsTrimMode { get => (bool)GetValue(IsTrimModeProperty); set => SetValue(IsTrimModeProperty, value); }
+    public static readonly DependencyProperty IsTrimModeProperty = DependencyProperty.Register(
+        nameof(IsTrimMode), typeof(bool), typeof(WaveformDisplay), new FrameworkPropertyMetadata(false, (d, _) => ((WaveformDisplay)d).DrawOverlay()));
+
+    /// <summary>
+    /// The index in <see cref="Regions"/> of a region whose edges have trim handles whatever the mode; −1 (the default) =
+    /// none. Esc, or a click outside the region, sets it back to −1.
+    /// </summary>
+    public int EditedRegion { get => (int)GetValue(EditedRegionProperty); set => SetValue(EditedRegionProperty, value); }
+    public static readonly DependencyProperty EditedRegionProperty = DependencyProperty.Register(
+        nameof(EditedRegion), typeof(int), typeof(WaveformDisplay),
+        new FrameworkPropertyMetadata(-1, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((WaveformDisplay)d).DrawOverlay()));
+
+    /// <summary>Receives a <see cref="WaveformTrimRequest"/> for each stage of dragging a region's edge.</summary>
+    public ICommand? TrimCommand { get => (ICommand?)GetValue(TrimCommandProperty); set => SetValue(TrimCommandProperty, value); }
+    public static readonly DependencyProperty TrimCommandProperty = DependencyProperty.Register(
+        nameof(TrimCommand), typeof(ICommand), typeof(WaveformDisplay), new FrameworkPropertyMetadata(null));
+
+    /// <summary>True when the region at <paramref name="index"/> shows trim handles (trim mode, or the edited region).</summary>
+    public bool HasTrimHandles(int index) =>
+        index >= 0 && index < (Regions?.Count ?? 0) && (IsTrimMode || index == EditedRegion);
+
+    /// <summary>
+    /// The trim handle within reach of <paramref name="x"/> (in DIPs), or null. Where two edges meet, the one whose region
+    /// the pointer is over wins; on a region too narrow for two handles, the side of its middle decides.
+    /// </summary>
+    public WaveformEdgeId? TrimHandleAt(double x)
+    {
+        var regions = Regions;
+        if (regions is null || Source is null || _size.Width <= 0) return null;
+        var (s, e) = EffectiveView;
+        WaveformEdgeId? best = null;
+        double bestScore = double.MaxValue;
+        for (int i = regions.Count - 1; i >= 0; i--)
+        {
+            if (!HasTrimHandles(i)) continue;
+            double x0 = XOf(regions[i].Start, s, e, _size.Width), x1 = XOf(regions[i].End, s, e, _size.Width);
+            bool narrow = x1 - x0 < 2 * HandleReach;
+            double middle = (x0 + x1) / 2;
+            void Consider(WaveformRegionEdge edge, double ex, bool inside)
+            {
+                double d = Math.Abs(x - ex);
+                if (d > HandleReach) return;
+                double score = d + (inside ? 0 : HandleReach);   // inside the region first, then the nearest; ties: topmost
+                if (score < bestScore)
+                {
+                    bestScore = score;
+                    best = new WaveformEdgeId(i, edge);
+                }
+            }
+            if (!narrow || x < middle) Consider(WaveformRegionEdge.Start, x0, x >= x0);
+            if (!narrow || x >= middle) Consider(WaveformRegionEdge.End, x1, x < x1);
+        }
+        return best;
+    }
 
     /// <summary>The fade at <paramref name="sample"/> (of the topmost region that has one there), or null.</summary>
     public WaveformFadeId? FadeAt(double sample)
@@ -534,6 +601,7 @@ public class WaveformDisplay : FrameworkElement
             }
         }
 
+        DrawTrimHandles(dc, s, e, size);
         DrawFadeHandles(dc, s, e, size);
 
         double p = Playhead;
@@ -685,12 +753,72 @@ public class WaveformDisplay : FrameworkElement
         }
     }
 
+    // Trim handles: a bright bracket at each edge, "[" at the start and "]" at the end, with a grip just inside the region
+    // (so two clips that touch show two grips side by side). The handle under the pointer, or being dragged, is brighter;
+    // while dragging, the region's length is shown.
+    private void DrawTrimHandles(DrawingContext dc, double s, double e, Size size)
+    {
+        var regions = Regions;
+        if (regions is null || (!IsTrimMode && EditedRegion < 0)) return;
+        var active = _drag == DragMode.Trim ? _trimEdge : _hoverEdge;
+        var color = TraceColor;
+        var normal = VintageArt.Frozen(VintageArt.Blend(color, Colors.White, 0.7));
+        var lit = VintageArt.Frozen(Colors.White);
+        var black = VintageArt.FrozenPen(VintageArt.Frozen(Colors.Black), 1);
+        var shadow = VintageArt.Frozen(Color.FromArgb(150, 0, 0, 0));
+        var groove = VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(170, 0, 0, 0)), 1);
+        double bottom = size.Height, cy = (Top + bottom) / 2;
+        dc.PushClip(new RectangleGeometry(new Rect(0, Top, size.Width, Math.Max(1, bottom - Top))));
+        for (int i = 0; i < regions.Count; i++)
+        {
+            if (!HasTrimHandles(i)) continue;
+            double x0 = XOf(regions[i].Start, s, e, size.Width), x1 = XOf(regions[i].End, s, e, size.Width);
+            if (x1 < -12 || x0 > size.Width + 12) continue;
+            if (i == EditedRegion && !IsTrimMode)
+            {
+                dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.08)), null, new Rect(x0, Top, Math.Max(0, x1 - x0), bottom - Top));
+            }
+            foreach (var edge in new[] { WaveformRegionEdge.Start, WaveformRegionEdge.End })
+            {
+                bool hot = active is { } a && a.RegionIndex == i && a.Edge == edge;
+                var brush = hot ? lit : normal;
+                double x = edge == WaveformRegionEdge.Start ? x0 : x1;
+                double inward = edge == WaveformRegionEdge.Start ? 1 : -1;
+                double width = hot ? 4 : 3;
+                if (hot) dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.35)), null, new Rect(x - 5, Top, 10, bottom - Top));
+                // A dark edge each side, so the bar stands out over a bright trace or a host's tinted lane.
+                dc.DrawRectangle(shadow, null, new Rect(x - width / 2 - 1, Top, width + 2, bottom - Top));
+                dc.DrawRectangle(brush, null, new Rect(x - width / 2, Top, width, bottom - Top));
+                // The bracket's arms at the top and the bottom, pointing into the region.
+                double arm = Math.Min(12, Math.Max(3, Math.Abs(x1 - x0) / 2));
+                dc.DrawRectangle(brush, null, new Rect(inward > 0 ? x : x - arm, Top, arm, 4));
+                dc.DrawRectangle(brush, null, new Rect(inward > 0 ? x : x - arm, bottom - 4, arm, 4));
+                var grip = new Rect(inward > 0 ? x : x - 11, cy - 17, 11, 34);
+                dc.DrawRoundedRectangle(brush, black, grip, 2, 2);
+                double gx = grip.X + grip.Width / 2;
+                for (int g = -1; g <= 1; g++) dc.DrawLine(groove, new Point(gx - 2.5, cy + g * 4), new Point(gx + 2.5, cy + g * 4));
+            }
+        }
+        dc.Pop();
+        if (_drag == DragMode.Trim && _trimEdge is { } dragged && dragged.RegionIndex < regions.Count && Source is { SampleRate: > 0 } source)
+        {
+            var region = regions[dragged.RegionIndex];
+            double x0 = XOf(region.Start, s, e, size.Width), x1 = XOf(region.End, s, e, size.Width);
+            string text = ((region.End - region.Start) / source.SampleRate).ToString("0.000", CultureInfo.InvariantCulture) + " s";
+            var ft = VintageArt.Text(text, 12, lit, FontWeights.SemiBold, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            PlotArt.DrawReadoutBox(dc, ft, new Point((x0 + x1 - ft.Width - 10) / 2, size.Height - ft.Height - 8),
+                new Rect(0, Top, size.Width, Math.Max(1, size.Height - Top)));
+        }
+    }
+
     // ---------------------------------------------------------------- input
 
     protected override void OnQueryCursor(QueryCursorEventArgs e)
     {
         base.OnQueryCursor(e);
-        if (_drag == DragMode.Fade || (_drag == DragMode.None && FadeHandleAt(e.GetPosition(this).X) is not null))
+        double x = e.GetPosition(this).X;
+        if (_drag is DragMode.Fade or DragMode.Trim
+            || (_drag == DragMode.None && (FadeHandleAt(x) is not null || TrimHandleAt(x) is not null)))
         {
             e.Cursor = Cursors.SizeWE;
             e.Handled = true;
@@ -724,6 +852,43 @@ public class WaveformDisplay : FrameworkElement
         if (FadeChangeCommand is { } command && command.CanExecute(change)) command.Execute(change);
     }
 
+    // Grabs a trim handle. Otherwise a click outside the edited region ends its editing, and the click then does what it
+    // normally does.
+    private bool PressTrimHandle(Point p)
+    {
+        if (TrimHandleAt(p.X) is { } edge)
+        {
+            var region = Regions![edge.RegionIndex];
+            _trimEdge = edge;
+            _trimOrigin = _trimPosition = edge.Edge == WaveformRegionEdge.Start ? region.Start : region.End;
+            _trimOffset = _trimOrigin - SampleOf(p.X);   // the edge does not jump to the pointer
+            _drag = DragMode.Trim;
+            CaptureMouse();
+            SendTrim(WaveformMovePhase.Started);
+            DrawOverlay();
+            return true;
+        }
+        if (EditedRegion >= 0 && RegionIndexAt(SampleOf(p.X)) != EditedRegion)
+        {
+            SetCurrentValue(EditedRegionProperty, -1);
+        }
+        return false;
+    }
+
+    private void SendTrim(WaveformMovePhase phase)
+    {
+        var request = new WaveformTrimRequest(_trimEdge!, _trimPosition, phase);
+        if (TrimCommand is { } command && command.CanExecute(request)) command.Execute(request);
+    }
+
+    private void EndTrim(WaveformMovePhase phase)
+    {
+        _drag = DragMode.None;
+        if (phase == WaveformMovePhase.Cancelled) _trimPosition = _trimOrigin;
+        SendTrim(phase);
+        DrawOverlay();
+    }
+
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
@@ -732,7 +897,7 @@ public class WaveformDisplay : FrameworkElement
         _dragStartPoint = e.GetPosition(this);
         _dragAnchorSample = SampleOf(_dragStartPoint.X);
 
-        if (PressEditedFade(_dragStartPoint))
+        if (PressEditedFade(_dragStartPoint) || PressTrimHandle(_dragStartPoint))
         {
             e.Handled = true;
             return;
@@ -791,8 +956,22 @@ public class WaveformDisplay : FrameworkElement
     protected override void OnMouseMove(MouseEventArgs e)
     {
         base.OnMouseMove(e);
+        if (_drag == DragMode.None)
+        {
+            SetHoverEdge(Source is null ? null : TrimHandleAt(e.GetPosition(this).X));
+        }
         if (_drag == DragMode.None || Source == null) return;
         var p = e.GetPosition(this);
+        if (_drag == DragMode.Trim)
+        {
+            double position = Math.Max(0, Math.Round(SampleOf(p.X) + _trimOffset));
+            if (position != _trimPosition)
+            {
+                _trimPosition = position;
+                SendTrim(WaveformMovePhase.Moving);
+            }
+            return;
+        }
         if (_drag == DragMode.Fade)
         {
             double position = Math.Max(0, Math.Round(SampleOf(p.X) + _dragFadeOffset));
@@ -828,9 +1007,32 @@ public class WaveformDisplay : FrameworkElement
         }
     }
 
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        base.OnMouseLeave(e);
+        SetHoverEdge(null);
+    }
+
+    // The trim handle under the pointer is drawn brighter.
+    private void SetHoverEdge(WaveformEdgeId? edge)
+    {
+        if (edge != _hoverEdge)
+        {
+            _hoverEdge = edge;
+            DrawOverlay();
+        }
+    }
+
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
+        if (_drag == DragMode.Trim)
+        {
+            _drag = DragMode.None;   // before releasing the capture, so the lost capture does not cancel the trim
+            ReleaseMouseCapture();
+            EndTrim(WaveformMovePhase.Completed);
+            return;
+        }
         if (_drag == DragMode.Fade)
         {
             _drag = DragMode.None;
@@ -858,6 +1060,10 @@ public class WaveformDisplay : FrameworkElement
         if (_drag == DragMode.Move)
         {
             CancelMove();
+        }
+        else if (_drag == DragMode.Trim)
+        {
+            EndTrim(WaveformMovePhase.Cancelled);
         }
         else if (_drag == DragMode.Fade)
         {
@@ -925,11 +1131,14 @@ public class WaveformDisplay : FrameworkElement
             case Key.Home: SetView(0, span); break;
             case Key.End: SetView(Source.Length - span, span); break;
             case Key.D0: case Key.NumPad0: ZoomToFit(); break;
-            case Key.Escape when _drag is DragMode.Move or DragMode.Fade:
+            case Key.Escape when _drag is DragMode.Move or DragMode.Fade or DragMode.Trim:
                 ReleaseMouseCapture();   // cancels the drag (OnLostMouseCapture)
                 break;
             case Key.Escape when EditedFade is not null:
                 SetCurrentValue(EditedFadeProperty, null);
+                break;
+            case Key.Escape when EditedRegion >= 0:
+                SetCurrentValue(EditedRegionProperty, -1);
                 break;
             case Key.Escape:
                 SetCurrentValue(SelectionStartProperty, double.NaN);

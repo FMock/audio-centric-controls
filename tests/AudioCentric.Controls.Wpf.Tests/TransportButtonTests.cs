@@ -38,6 +38,7 @@ public class TransportButtonTests
             var record = new TransportButton { Function = TransportFunction.Record };
             Assert.Equal(TransportButton.DefaultLampColor(TransportFunction.Play), play.EffectiveLampColor);
             Assert.Equal(Color.FromRgb(0xFF, 0x3A, 0x26), record.EffectiveLampColor);
+            Assert.Equal(TransportButton.DefaultLampColor(TransportFunction.Play), TransportButton.DefaultLampColor(TransportFunction.Loop));   // loop is lit green
             play.LampColor = Colors.Blue;
             Assert.Equal(Colors.Blue, play.EffectiveLampColor);
         });
