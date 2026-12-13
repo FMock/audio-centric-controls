@@ -1,3 +1,4 @@
+using System.Windows.Media.Imaging;
 using System.Windows;
 using System.Windows.Input;
 using AudioCentric.Controls.Plotting;
@@ -215,6 +216,41 @@ public class WaveformRegionTests
             var b = RenderHelper.Render(withRegions, new Size(400, 120));
             RenderHelper.MaybeSave(b, "waveform-regions");
             Assert.True(RenderHelper.InkCoverage(b) >= RenderHelper.InkCoverage(a));
+        });
+    }
+
+    [Fact]
+    public void AMutedRegionIsDarkenedAndTaggedInRed()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            WaveformDisplay Display(bool muted) => new()
+            {
+                Source = Source(),
+                ShowRuler = false,
+                Regions = new[] { new WaveformRegion(0, 48000) { IsMuted = muted } },
+            };
+            var playing = RenderHelper.Render(Display(false), new Size(400, 120));
+            var muted = RenderHelper.Render(Display(true), new Size(400, 120));
+            RenderHelper.MaybeSave(muted, "waveform-muted");
+            static (double Brightness, int Red) Measure(BitmapSource bmp)
+            {
+                var px = new byte[bmp.PixelWidth * bmp.PixelHeight * 4];
+                bmp.CopyPixels(px, bmp.PixelWidth * 4, 0);
+                double sum = 0;
+                int red = 0;
+                for (int i = 0; i < px.Length; i += 4)
+                {
+                    sum += px[i] + px[i + 1] + px[i + 2];
+                    if (px[i + 2] > 180 && px[i + 1] < 90 && px[i] < 90) red++;   // BGRA: the tag's red
+                }
+                return (sum / (px.Length / 4 * 3), red);
+            }
+            var a = Measure(playing);
+            var b = Measure(muted);
+            Assert.True(b.Brightness < a.Brightness * 0.8, $"muted {b.Brightness:0.0} vs playing {a.Brightness:0.0}");
+            Assert.True(b.Red > 200, $"red pixels {b.Red}");   // the MUTED tag
+            Assert.True(a.Red < b.Red / 4);
         });
     }
 

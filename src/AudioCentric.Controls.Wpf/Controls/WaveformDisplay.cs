@@ -558,10 +558,10 @@ public class WaveformDisplay : FrameworkElement
         var (s, e) = EffectiveView;
         double top = Top;
 
-        // Regions: a faint tint, edges, and a bright strip along the top so adjoining clips can be told apart.
+        // Regions: a faint tint, edges, and a bright strip along the top so adjoining clips can be told apart. A muted
+        // region is darkened and hatched in grey instead, with grey edges.
         if (Regions is { Count: > 0 } regions)
         {
-            var color = TraceColor;
             foreach (var region in regions)
             {
                 double x0 = Math.Clamp(XOf(region.Start, s, e, size.Width), 0, size.Width);
@@ -570,8 +570,13 @@ public class WaveformDisplay : FrameworkElement
                 {
                     continue;
                 }
+                var color = region.IsMuted ? MutedColor : TraceColor;
                 double alpha = region.IsHighlighted ? 1.0 : 0.6;
                 var body = new Rect(x0, top, x1 - x0, size.Height - top);
+                if (region.IsMuted)
+                {
+                    DrawMutedBody(dc, body);
+                }
                 dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(color, region.IsHighlighted ? 0.14 : 0.06)), null, body);
                 dc.DrawRectangle(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.55 * alpha)), null, new Rect(x0, top, x1 - x0, 3));
                 var edge = VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.5 * alpha)), 1);
@@ -585,6 +590,10 @@ public class WaveformDisplay : FrameworkElement
                     DrawFade(dc, region, WaveformFadeSide.In, label, s, e, size);
                     DrawFade(dc, region, WaveformFadeSide.Out, label, s, e, size);
                 }
+            foreach (var region in regions.Where(r => r.IsMuted))
+            {
+                DrawMutedTag(dc, region, s, e, size);
+            }
         }
 
         double a = SelectionStart, b = SelectionEnd;
@@ -629,6 +638,42 @@ public class WaveformDisplay : FrameworkElement
             var focus = new Pen(VintageArt.Frozen(Color.FromArgb(150, 0x6C, 0xF2, 0x4A)), 1) { DashStyle = DashStyles.Dash };
             focus.Freeze();
             dc.DrawRoundedRectangle(null, focus, new Rect(0.5, 0.5, size.Width - 1, size.Height - 1), 4, 4);
+        }
+    }
+
+    private static readonly Color MutedColor = Color.FromRgb(0xA8, 0xA8, 0xA4);
+    private static readonly Color MutedTagColor = Color.FromRgb(0xD8, 0x3A, 0x2C);
+
+    // A muted region: the trace under it darkened to about a third, and grey diagonal hatching across it.
+    private static void DrawMutedBody(DrawingContext dc, Rect body)
+    {
+        dc.DrawRectangle(VintageArt.Frozen(Color.FromArgb(165, 0x0A, 0x0A, 0x0A)), null, body);
+        dc.PushClip(new RectangleGeometry(body));
+        var hatch = VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(70, 0xC8, 0xC8, 0xC4)), 1.2);
+        const double step = 11;
+        // Lines rising to the right, spaced along the bottom edge so they stay put as the region scrolls with its start.
+        for (double x = body.Left - body.Height; x < body.Right; x += step)
+        {
+            dc.DrawLine(hatch, new Point(x, body.Bottom), new Point(x + body.Height, body.Top));
+        }
+        dc.Pop();
+    }
+
+    // The MUTED tag at the region's lower left, clear of the fade labels along the top. A narrow region gets a red block.
+    private void DrawMutedTag(DrawingContext dc, WaveformRegion region, double s, double e, Size size)
+    {
+        double x0 = Math.Clamp(XOf(region.Start, s, e, size.Width), 0, size.Width);
+        double x1 = Math.Clamp(XOf(region.End, s, e, size.Width), 0, size.Width);
+        double room = x1 - x0 - 6;
+        if (room < 8 || size.Height - Top < 24) return;
+        double ppd = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var ft = VintageArt.Text("MUTED", 11, VintageArt.Frozen(Colors.White), FontWeights.Bold, ppd);
+        double w = Math.Min(ft.Width + 12, room);
+        var tag = new Rect(x0 + 3, size.Height - 21, w, 17);
+        dc.DrawRoundedRectangle(VintageArt.Frozen(MutedTagColor), VintageArt.FrozenPen(VintageArt.Frozen(Color.FromRgb(0x40, 0x0C, 0x08)), 1), tag, 3, 3);
+        if (w >= ft.Width + 12)
+        {
+            dc.DrawText(ft, new Point(tag.X + 6, tag.Y + (tag.Height - ft.Height) / 2));
         }
     }
 
