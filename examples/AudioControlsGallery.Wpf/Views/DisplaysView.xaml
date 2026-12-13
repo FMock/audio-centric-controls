@@ -173,12 +173,15 @@
                                                    ToolTip="Edit the first region's fade-in, or (pressed again) the crossfade: drag the ends" AutomationProperties.Name="Edit the fade" />
                             <acc:IlluminatedToggle LampColor="#FFE8C77A" Glyph="{x:Static acc:ConsoleGlyphs.Hand}" IsChecked="{Binding IsWaveMoveMode}"
                                                    ToolTip="Move mode: drag a region, or the selection, to move it" AutomationProperties.Name="Move mode" />
+                            <acc:IlluminatedToggle LampColor="#FFE8C77A" Glyph="{x:Static acc:ConsoleGlyphs.Trim}" IsChecked="{Binding IsWaveTrimMode}" Margin="8,0,0,0"
+                                                   ToolTip="Trim mode: drag a region's start or end handle to shorten or lengthen it" AutomationProperties.Name="Trim mode" />
                         </StackPanel>
                     </DockPanel>
                     <acc:WaveformDisplay x:Name="Waveform" Height="280"
                                          Source="{Binding Recording}" Playhead="{Binding Playhead}"
                                          SelectionStart="{Binding SelectionStart}" SelectionEnd="{Binding SelectionEnd}"
                                          Regions="{Binding WaveRegions}" IsMoveMode="{Binding IsWaveMoveMode}" MoveCommand="{Binding WaveMoveCommand}"
+                                         IsTrimMode="{Binding IsWaveTrimMode}" TrimCommand="{Binding WaveTrimCommand}"
                                          EditedFade="{Binding EditedFade}" FadeChangeCommand="{Binding FadeChangeCommand}" />
                     <DockPanel Margin="0,8,0,0">
                         <TextBlock Text="{Binding RecordingText}" Style="{StaticResource Note}" />
@@ -186,7 +189,7 @@
                         <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Note}" HorizontalAlignment="Right" />
                     </DockPanel>
                     <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"
-                               Text="Click to place the playhead · drag to select (Play loops the selection) · wheel to zoom at the pointer · Shift+wheel or right-drag to scroll · Ctrl+wheel for amplitude · 0 fits. The outlined blocks are Regions (a host's clips): double-click one to select it; with the hand (move mode) drag a region or the selection. Their amber ends are fades and the blue X is a crossfade; the wedge button edits them. Broad zoom draws a peak-preserving min/max envelope per pixel; zoomed in you see individual samples." />
+                               Text="Click to place the playhead · drag to select (Play loops the selection) · wheel to zoom at the pointer · Shift+wheel or right-drag to scroll · Ctrl+wheel for amplitude · 0 fits. The outlined blocks are Regions (a host's clips): double-click one to select it; with the hand (move mode) drag a region or the selection. With the brackets (trim mode) drag a region's start or end; its fade goes along. Their amber ends are fades and the blue X is a crossfade; the wedge button edits them. Broad zoom draws a peak-preserving min/max envelope per pixel; zoomed in you see individual samples." />
                 </StackPanel>
             </Border>
         </StackPanel>

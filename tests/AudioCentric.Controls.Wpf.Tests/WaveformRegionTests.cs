@@ -142,6 +142,48 @@ public class WaveformRegionTests
     }
 
     [Fact]
+    public void TrimHandlesAppearInTrimModeOrOnTheEditedRegion()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            // 48000 samples across 960 DIPs: 50 samples a DIP. Regions at x 100–300 and 300–500 (touching), and 700–720.
+            var w = new WaveformDisplay
+            {
+                Source = Source(),
+                ShowRuler = false,
+                Regions = new[] { new WaveformRegion(5000, 15000), new WaveformRegion(15000, 25000), new WaveformRegion(35000, 36000) },
+            };
+            RenderHelper.Render(w, new Size(960, 120));
+            Assert.Null(w.TrimHandleAt(100));          // no handles yet
+            Assert.False(w.HasTrimHandles(0));
+            w.EditedRegion = 1;
+            Assert.Null(w.TrimHandleAt(100));
+            Assert.Equal(new WaveformEdgeId(1, WaveformRegionEdge.Start), w.TrimHandleAt(296));   // only the edited region's
+            Assert.Equal(new WaveformEdgeId(1, WaveformRegionEdge.End), w.TrimHandleAt(505));
+            w.EditedRegion = -1;
+            w.IsTrimMode = true;
+            Assert.Equal(new WaveformEdgeId(0, WaveformRegionEdge.Start), w.TrimHandleAt(95));
+            Assert.Equal(new WaveformEdgeId(0, WaveformRegionEdge.End), w.TrimHandleAt(297));    // where two meet: the region the pointer is over
+            Assert.Equal(new WaveformEdgeId(1, WaveformRegionEdge.Start), w.TrimHandleAt(303));
+            Assert.Null(w.TrimHandleAt(200));
+            Assert.Equal(new WaveformEdgeId(2, WaveformRegionEdge.Start), w.TrimHandleAt(708));  // narrow: the side of its middle
+            Assert.Equal(new WaveformEdgeId(2, WaveformRegionEdge.End), w.TrimHandleAt(712));
+            var bmp = RenderHelper.Render(w, new Size(960, 120));
+            RenderHelper.MaybeSave(bmp, "waveform-trim-handles");
+        });
+    }
+
+    [Fact]
+    public void TrimRequestCarriesTheGesture()
+    {
+        var r = new WaveformTrimRequest(new WaveformEdgeId(3, WaveformRegionEdge.End), 1234, WaveformMovePhase.Moving);
+        Assert.Equal((3, WaveformRegionEdge.End, 1234.0, WaveformMovePhase.Moving), (r.Edge.RegionIndex, r.Edge.Edge, r.Position, r.Phase));
+        Assert.True(ConsoleGlyphs.Trim.IsFrozen);
+        var b = ConsoleGlyphs.Trim.Bounds;
+        Assert.True(b.Left >= 0 && b.Right <= ConsoleGlyphs.DesignSize && b.Top >= 0 && b.Bottom <= ConsoleGlyphs.DesignSize);
+    }
+
+    [Fact]
     public void SelectionHitTestAndMoveModeCursor()
     {
         RenderHelper.RunSta(() =>

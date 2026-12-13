@@ -691,6 +691,41 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
                 : r));
     });
 
+    // ---- Trim mode (the gallery changes only the regions; a host would change where its clip starts or ends) ----
+
+    private bool _isWaveTrimMode;
+    private RelayCommand? _waveTrimCommand;
+    private WaveformRegion? _trimmedAtStart;
+
+    public bool IsWaveTrimMode { get => _isWaveTrimMode; set => Set(ref _isWaveTrimMode, value); }
+
+    /// <summary>Moves the dragged edge, keeping the region at least 1000 samples long; its fade on that edge goes along.</summary>
+    public RelayCommand WaveTrimCommand => _waveTrimCommand ??= new RelayCommand(p =>
+    {
+        var request = (WaveformTrimRequest)p!;
+        int i = request.Edge.RegionIndex;
+        if (i < 0 || i >= WaveRegions.Count) return;
+        if (request.Phase == WaveformMovePhase.Started)
+        {
+            _trimmedAtStart = WaveRegions[i];
+            return;
+        }
+        if (_trimmedAtStart is not { } r) return;
+        WaveformRegion trimmed;
+        if (request.Edge.Edge == WaveformRegionEdge.Start)
+        {
+            double start = Math.Min(request.Position, r.End - 1000);
+            trimmed = r with { Start = start, FadeIn = Shift(r.FadeIn, start - r.Start) is { } f ? f with { End = Math.Min(f.End, r.FadeOut?.Start ?? r.End) } : null };
+        }
+        else
+        {
+            double end = Math.Min(Math.Max(request.Position, r.Start + 1000), (double?)Recording?.Length ?? double.MaxValue);
+            trimmed = r with { End = end, FadeOut = Shift(r.FadeOut, end - r.End) is { } f ? f with { Start = Math.Max(f.Start, r.FadeIn?.End ?? r.Start) } : null };
+        }
+        WaveRegions = MarkCrossfades(WaveRegions.Select((x, k) => k == i ? trimmed : x));
+        if (request.Phase is WaveformMovePhase.Completed or WaveformMovePhase.Cancelled) _trimmedAtStart = null;
+    });
+
     // A fade-out and a fade-in over the same samples are a crossfade.
     private static WaveformRegion[] MarkCrossfades(IEnumerable<WaveformRegion> source)
     {
@@ -781,6 +816,11 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
     public bool IsTapePaused => _tapeMode == TransportFunction.Pause;
     public bool IsTapeRewinding => _tapeMode == TransportFunction.Rewind;
     public bool IsTapeForwarding => _tapeMode == TransportFunction.FastForward;
+
+    private bool _isTapeLooping;
+    /// <summary>The loop buttons (latching): a stand-in for a host's loop switch.</summary>
+    public bool IsTapeLooping { get => _isTapeLooping; set { if (Set(ref _isTapeLooping, value)) OnPropertyChanged(nameof(TransportText)); } }
+
     public string TransportText => "Transport: " + (_tapeMode switch
     {
         TransportFunction.Play => "playing",
@@ -789,7 +829,7 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
         TransportFunction.Rewind => "rewinding",
         TransportFunction.FastForward => "fast forward",
         _ => "stopped",
-    });
+    }) + (_isTapeLooping ? " · loop on" : "");
 
     private void PressTransport(TransportFunction pressed)
     {

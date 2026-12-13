@@ -63,3 +63,24 @@ public enum WaveformMovePhase
 /// The host moves its data; the display only reports the gesture (and shifts its own selection along).
 /// </summary>
 public sealed record WaveformMoveRequest(WaveformMoveTarget Target, int RegionIndex, double Delta, WaveformMovePhase Phase);
+
+/// <summary>Which edge of a region a trim handle is on.</summary>
+public enum WaveformRegionEdge
+{
+    /// <summary>The region's start (its left edge).</summary>
+    Start,
+
+    /// <summary>The region's end (its right edge).</summary>
+    End,
+}
+
+/// <summary>Identifies an edge of a region: the index of the region in <c>WaveformDisplay.Regions</c>, and which edge.</summary>
+public sealed record WaveformEdgeId(int RegionIndex, WaveformRegionEdge Edge);
+
+/// <summary>
+/// A trim gesture sent to the host's <c>WaveformDisplay.TrimCommand</c>: an edge of a region is being dragged to
+/// <see cref="Position"/>, a whole number of samples, never before 0. <c>Started</c> carries the edge where it is,
+/// <c>Cancelled</c> where it was when the gesture started. The host decides how far the edge can really go (for
+/// example, no further than its audio reaches) and replaces <c>Regions</c>; the display only reports the gesture.
+/// </summary>
+public sealed record WaveformTrimRequest(WaveformEdgeId Edge, double Position, WaveformMovePhase Phase);
