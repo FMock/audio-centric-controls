@@ -12,6 +12,12 @@ public sealed record WaveformRegion(double Start, double End, bool IsHighlighted
     /// <summary>The fade at the region's end, or null.</summary>
     public WaveformFade? FadeOut { get; init; }
 
+    /// <summary>
+    /// The region is muted (its clip is silent): it is drawn darkened under grey hatching, with grey edges and a red MUTED
+    /// tag at its lower left, so it cannot be mistaken for one that plays.
+    /// </summary>
+    public bool IsMuted { get; init; }
+
     /// <summary>True when <paramref name="sample"/> lies in [<see cref="Start"/>, <see cref="End"/>).</summary>
     public bool Contains(double sample) => sample >= Start && sample < End;
 
