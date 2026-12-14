@@ -34,8 +34,14 @@ namespace AudioCentric.Controls.Wpf.Controls;
 /// <see cref="EditedRegion"/> in any mode. Dragging one sends <see cref="WaveformTrimRequest"/>s to
 /// <see cref="TrimCommand"/> (the host changes where its clip starts or ends); Esc during the drag cancels it.
 /// </para>
+/// <para>
+/// Annotations: <see cref="Spans"/> (tinted ranges with a bar along the lanes' foot), <see cref="Curves"/> (for example a
+/// gain reduction) and <see cref="Markers"/> (vertical lines) are drawn over the regions. With <see cref="MarkerCommand"/>
+/// set, a marker can be clicked or dragged (<see cref="WaveformMarkerRequest"/>); with <see cref="SpanCommand"/> set, a
+/// click on a span's bar sends a <see cref="WaveformSpanRequest"/>.
+/// </para>
 /// </summary>
-public class WaveformDisplay : FrameworkElement
+public partial class WaveformDisplay : FrameworkElement
 {
     private const double RulerHeight = 20;
     private const double LaneGap = 3;
@@ -50,7 +56,7 @@ public class WaveformDisplay : FrameworkElement
     private Size _size; // arranged size (RenderSize is not updated until ArrangeOverride returns)
     private IWaveformSource? _subscribed;
 
-    private enum DragMode { None, Select, Pan, Move, Fade, Trim }
+    private enum DragMode { None, Select, Pan, Move, Fade, Trim, Marker }
     private DragMode _drag;
     private WaveformMoveTarget _moveTarget;
     private int _moveIndex;
@@ -596,6 +602,8 @@ public class WaveformDisplay : FrameworkElement
             }
         }
 
+        DrawAnnotations(dc, s, e, size);
+
         double a = SelectionStart, b = SelectionEnd;
         if (!double.IsNaN(a) && !double.IsNaN(b) && b != a)
         {
@@ -862,8 +870,8 @@ public class WaveformDisplay : FrameworkElement
     {
         base.OnQueryCursor(e);
         double x = e.GetPosition(this).X;
-        if (_drag is DragMode.Fade or DragMode.Trim
-            || (_drag == DragMode.None && (FadeHandleAt(x) is not null || TrimHandleAt(x) is not null)))
+        if (_drag is DragMode.Fade or DragMode.Trim or DragMode.Marker
+            || (_drag == DragMode.None && (FadeHandleAt(x) is not null || TrimHandleAt(x) is not null || IsOverMarker(x))))
         {
             e.Cursor = Cursors.SizeWE;
             e.Handled = true;
@@ -942,7 +950,7 @@ public class WaveformDisplay : FrameworkElement
         _dragStartPoint = e.GetPosition(this);
         _dragAnchorSample = SampleOf(_dragStartPoint.X);
 
-        if (PressEditedFade(_dragStartPoint) || PressTrimHandle(_dragStartPoint))
+        if (PressEditedFade(_dragStartPoint) || PressTrimHandle(_dragStartPoint) || PressAnnotation(_dragStartPoint))
         {
             e.Handled = true;
             return;
@@ -1007,6 +1015,11 @@ public class WaveformDisplay : FrameworkElement
         }
         if (_drag == DragMode.None || Source == null) return;
         var p = e.GetPosition(this);
+        if (_drag == DragMode.Marker)
+        {
+            DragMarker(p);
+            return;
+        }
         if (_drag == DragMode.Trim)
         {
             double position = Math.Max(0, Math.Round(SampleOf(p.X) + _trimOffset));
@@ -1071,6 +1084,13 @@ public class WaveformDisplay : FrameworkElement
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
+        if (_drag == DragMode.Marker)
+        {
+            _drag = DragMode.None;   // before releasing the capture, so the lost capture does not cancel it
+            ReleaseMouseCapture();
+            EndMarker(WaveformMovePhase.Completed);
+            return;
+        }
         if (_drag == DragMode.Trim)
         {
             _drag = DragMode.None;   // before releasing the capture, so the lost capture does not cancel the trim
@@ -1109,6 +1129,10 @@ public class WaveformDisplay : FrameworkElement
         else if (_drag == DragMode.Trim)
         {
             EndTrim(WaveformMovePhase.Cancelled);
+        }
+        else if (_drag == DragMode.Marker)
+        {
+            EndMarker(WaveformMovePhase.Cancelled);
         }
         else if (_drag == DragMode.Fade)
         {
@@ -1176,7 +1200,7 @@ public class WaveformDisplay : FrameworkElement
             case Key.Home: SetView(0, span); break;
             case Key.End: SetView(Source.Length - span, span); break;
             case Key.D0: case Key.NumPad0: ZoomToFit(); break;
-            case Key.Escape when _drag is DragMode.Move or DragMode.Fade or DragMode.Trim:
+            case Key.Escape when _drag is DragMode.Move or DragMode.Fade or DragMode.Trim or DragMode.Marker:
                 ReleaseMouseCapture();   // cancels the drag (OnLostMouseCapture)
                 break;
             case Key.Escape when EditedFade is not null:
