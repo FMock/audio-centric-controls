@@ -9,6 +9,7 @@ public partial class DisplaysView : UserControl
     public DisplaysView()
     {
         InitializeComponent();
+        AlignmentPanel.DataContext = new AlignmentDemoModel();
         // Copy scope history and spectra only while this page is on screen.
         Loaded += (_, _) =>
         {

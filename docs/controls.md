@@ -323,12 +323,34 @@ A large needle tuner, made to be read from across a room (0.19.0). An ivory face
 | `EditedFade` [null] (two-way), `FadeChangeCommand` | A `WaveformFadeId(RegionIndex, Side)` shows a handle at each end of that fade. Dragging one sends `WaveformFadeChange(Fade, Handle, Position, Phase)`; the host decides what is possible and replaces `Regions`. Esc during a drag cancels it (with the original position). Otherwise Esc, or a click outside the fade, sets `EditedFade` to null |
 | `IsTrimMode` [false], `EditedRegion` [−1] (two-way), `TrimCommand` | Trimming (0.20.0). In trim mode every region has a bracket handle at each edge ("[" at the start, "]" at the end, the grip just inside the region); `EditedRegion` gives one region those handles in any mode (Esc, or a click outside it, sets it back to −1). Dragging a handle sends `WaveformTrimRequest(Edge, Position, Phase)`, where `Edge` is a `WaveformEdgeId(RegionIndex, Edge)` (`WaveformRegionEdge.Start`/`End`) and `Position` the whole sample the edge is dragged to (never before 0; `Started` = where it is, `Cancelled` on Esc = where it was). The host decides how far the edge can go and replaces `Regions`; while dragging, the region's length is shown. Where two edges meet, the region the pointer is over wins |
 | `RegionToggleCommand` [null] | Receives the index of a Ctrl+clicked region (0.11.0), so a host can offer a selection of several regions and show it with `IsHighlighted`. The playhead and sample selection are unchanged. `RequestRegionToggle(sample)` does the same from code |
+| `Markers` [null], `MarkerCommand` [null] | Vertical markers (0.23.0): `WaveformMarker(Position, Kind, Strength, Label)`, in samples. `Kind` (`WaveformMarkerKind`) sets the look: `Anchor` (a thin green line), `Onset` (cyan, a triangle at its foot), `Landmark` (amber, a diamond), `Locked` (white, a square), `Boundary` (dashed ivory), `Warning` (red, a flag at its top); `Strength` 0 … 1 (a confidence) sets its brightness; a `Label` is written beside its top while it does not cover the previous one. With `MarkerCommand` set, a marker within 6 DIPs can be clicked or dragged: `WaveformMarkerRequest(Index, Position, Phase)`; a click without moving sends `Started` and `Completed` at its own position (a host may locate there), a drag `Moving` with the whole sample it is dragged to (never before 0) and its time, Esc `Cancelled` with where it was. The host moves its data and replaces `Markers` |
+| `Spans` [null], `SpanCommand` [null] | Ranges (0.23.0): `WaveformSpan(Start, End, Kind, Label)` as a faint tint over the lanes with edges and a solid bar along their foot, the label above the bar while it fits. `WaveformSpanKind`: `Flagged` (red, hatched), `Sibilance` (amber), `Stretched` (blue), `Protected` (white), `Unmatched` (grey, hatched), `Note` (green). With `SpanCommand` set, a click on a span's bar (the lowest 18 DIPs inside it) sends `WaveformSpanRequest(Index, Sample)` instead of placing the playhead |
+| `Curves` [null] | Curves (0.23.0): `WaveformCurve(Start, Step, Values, Minimum, Maximum, Kind, Label)`: `Values[i]` holds from `Start + i·Step` for `Step` samples; the lanes' height runs from `Maximum` (top) to `Minimum` (bottom); NaN leaves a gap. `GainReduction` (red-orange) is filled down from `Maximum`, `Level` (green) and `Confidence` (cyan) up from `Minimum`. Zoomed out, a column shows the value furthest from the baseline (`Extreme`), so a short peak is never lost. The label sits at the lanes' top right |
 
-Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`, `RegionIndexAt(sample)`, `IsInSelection(sample)`, `FadeAt(sample)` and `FadeAt(point)` (e.g. for a context menu), `FadeHandleAt(x)`, `TrimHandleAt(x)`, `HasTrimHandles(index)`. Mouse: click places the playhead, drag selects, the wheel zooms at the pointer, Shift+wheel or right-drag scrolls, Ctrl+wheel zooms the amplitude. Keys: arrows, +/−, Home/End, 0, Esc.
+Methods: `ZoomToFit()`, `Zoom(factor, anchorSample)`, `Scroll(samples)`, `RegionIndexAt(sample)`, `IsInSelection(sample)`, `FadeAt(sample)` and `FadeAt(point)` (e.g. for a context menu), `FadeHandleAt(x)`, `TrimHandleAt(x)`, `HasTrimHandles(index)`, `MarkerIndexAt(x)`, `SpanBarAt(point)`. Core's `WaveformAnnotations.SpanAt`/`MarkerNear` do the same look-ups without WPF. Mouse: click places the playhead, drag selects, the wheel zooms at the pointer, Shift+wheel or right-drag scrolls, Ctrl+wheel zooms the amplitude. Keys: arrows, +/−, Home/End, 0, Esc.
 
 ```xml
 <acc:WaveformDisplay Height="240" Source="{Binding Recording}" Playhead="{Binding Playhead}"
                      SelectionStart="{Binding SelStart}" SelectionEnd="{Binding SelEnd}" />
+```
+
+## AlignmentLinkStrip
+
+A strip between two waveform lanes (0.23.0) showing how a take was aligned to another, on the lanes' own timeline: each link a line from where a point is in the take as recorded (the top edge) to where it is after alignment (the bottom edge), so a vertical line means nothing moved; each segment a translucent band for a piece of audio, parallel-sided when it only moved, converging or spreading when it was stretched.
+
+| Property | Meaning |
+|---|---|
+| `VisibleStartSample`, `VisibleEndSample` | The view, the same as the lanes'; nothing is drawn when the end is not after the start |
+| `Links` [null] | `AlignmentLink(Source, Target, Confidence, Kind)`: coloured by confidence through `AlignmentLinkMath.ConfidenceColor` (red below 0.4, amber, green from 0.8); `Kind` `Anchor` (thin), `Onset` (thicker), `Landmark` (amber, dashed), `Locked` (white) |
+| `Segments` [null] | `AlignmentLinkSegment(SourceStart, SourceEnd, TargetStart, TargetEnd, IsFlagged, IsStretched)`: green, blue when stretched, red when flagged |
+| `TopCaption` ["ORIGINAL"], `BottomCaption` ["ALIGNED"] | Captions at the left of each edge; empty hides them |
+| `LinkCommand` [null] | A click within 5 DIPs of a link's line sends `AlignmentLinkRequest(Index, AtTarget)` (`AtTarget`: the lower half was clicked) |
+
+Methods: `LinkIndexAt(point)`. Core's `AlignmentLinkMath` has the hit test (`HitTest`), `XOf` and `IsVisible`. It fills any size (48 DIPs high by default) and draws in DIPs.
+
+```xml
+<acc:AlignmentLinkStrip Height="56" Links="{Binding Links}" Segments="{Binding Segments}"
+                        VisibleStartSample="{Binding ViewStart}" VisibleEndSample="{Binding ViewEnd}" />
 ```
 
 ## Oscilloscope

@@ -192,6 +192,28 @@
                                Text="Click to place the playhead · drag to select (Play loops the selection) · wheel to zoom at the pointer · Shift+wheel or right-drag to scroll · Ctrl+wheel for amplitude · 0 fits. The outlined blocks are Regions (a host's clips): double-click one to select it; with the hand (move mode) drag a region or the selection. With the brackets (trim mode) drag a region's start or end; its fade goes along. Their amber ends are fades and the blue X is a crossfade; the wedge button edits them. Broad zoom draws a peak-preserving min/max envelope per pixel; zoomed in you see individual samples." />
                 </StackPanel>
             </Border>
+
+            <!-- Alignment: markers, spans, curves and the link strip -->
+            <Border x:Name="AlignmentPanel" Style="{StaticResource ConsolePanel}">
+                <StackPanel>
+                    <TextBlock Text="Alignment · markers, spans, curves and links" Style="{StaticResource SectionTitle}" />
+                    <TextBlock Text="REFERENCE" Style="{StaticResource Note}" Margin="0,0,0,2" />
+                    <acc:WaveformDisplay Height="130" Source="{Binding Reference}" Playhead="{Binding Playhead}"
+                                         VisibleStartSample="{Binding ViewStart}" VisibleEndSample="{Binding ViewEnd}" />
+                    <TextBlock Text="SECOND TAKE · AS SUNG" Style="{StaticResource Note}" Margin="0,8,0,2" />
+                    <acc:WaveformDisplay Height="130" Source="{Binding Original}" Playhead="{Binding Playhead}" ShowRuler="False"
+                                         VisibleStartSample="{Binding ViewStart}" VisibleEndSample="{Binding ViewEnd}" />
+                    <acc:AlignmentLinkStrip Height="56" Links="{Binding Links}" Segments="{Binding Segments}" LinkCommand="{Binding LinkCommand}"
+                                            VisibleStartSample="{Binding ViewStart}" VisibleEndSample="{Binding ViewEnd}" />
+                    <acc:WaveformDisplay Height="170" Source="{Binding Aligned}" Playhead="{Binding Playhead}" ShowRuler="False"
+                                         VisibleStartSample="{Binding ViewStart}" VisibleEndSample="{Binding ViewEnd}"
+                                         Markers="{Binding Markers}" MarkerCommand="{Binding MarkerCommand}"
+                                         Spans="{Binding Spans}" SpanCommand="{Binding SpanCommand}" Curves="{Binding Curves}" />
+                    <TextBlock Text="SECOND TAKE · ALIGNED" Style="{StaticResource Note}" Margin="0,2,0,0" />
+                    <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"
+                               Text="The lanes share one view: zoom or scroll any of them. The strip joins each matched point in the take as sung (top) to where it lands (bottom), green when sure, amber, red when not; the bands are the pieces the take was cut into, blue when stretched, red when flagged. Over the aligned lane, markers are the matched points (drag one to move it: it becomes locked, white), spans the sibilants (amber), a flagged piece (red, hatched) and a stretched one (blue), and the red-orange curve a de-esser's gain reduction. Click a link or a span's bar to move the playhead there." />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </UserControl>
