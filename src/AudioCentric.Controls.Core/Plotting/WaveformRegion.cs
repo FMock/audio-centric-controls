@@ -18,6 +18,13 @@ public sealed record WaveformRegion(double Start, double End, bool IsHighlighted
     /// </summary>
     public bool IsMuted { get; init; }
 
+    /// <summary>
+    /// The region's name (a clip's name), or null for none: drawn as a small dark tag with light text at the region's lower
+    /// left (after the MUTED tag), cut short with an ellipsis when the region is narrow and left out when it is narrower
+    /// still; <c>WaveformDisplay.IsRegionLabelCut</c> tells a host when to show it some other way (a tooltip).
+    /// </summary>
+    public string? Label { get; init; }
+
     /// <summary>True when <paramref name="sample"/> lies in [<see cref="Start"/>, <see cref="End"/>).</summary>
     public bool Contains(double sample) => sample >= Start && sample < End;
 
