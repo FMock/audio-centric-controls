@@ -19,6 +19,12 @@ public class AlignmentAnnotationTests
         Assert.Equal(2, WaveformAnnotations.MarkerNear(markers, 395, 10));
         Assert.Equal(-1, WaveformAnnotations.MarkerNear(markers, 250, 10));
         Assert.Equal(-1, WaveformAnnotations.MarkerNear(null, 100, 10));
+
+        // A boundary only shows where pieces meet: it is passed over when grabbing, so the anchor behind it is reached.
+        var mixed = new[] { new WaveformMarker(100), new WaveformMarker(104, WaveformMarkerKind.Boundary) };
+        Assert.Equal(1, WaveformAnnotations.MarkerNear(mixed, 104, 10));
+        Assert.Equal(0, WaveformAnnotations.MarkerNear(mixed, 104, 10, grabbableOnly: true));
+        Assert.Equal(-1, WaveformAnnotations.MarkerNear([new WaveformMarker(104, WaveformMarkerKind.Boundary)], 104, 10, grabbableOnly: true));
     }
 
     [Fact]
