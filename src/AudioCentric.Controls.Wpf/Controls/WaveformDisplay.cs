@@ -291,6 +291,9 @@ public partial class WaveformDisplay : FrameworkElement
         return -1;
     }
 
+    /// <summary>Index in <see cref="Regions"/> of the topmost region at a point of the display (in DIPs), or −1.</summary>
+    public int RegionIndexAt(Point point) => Source is null ? -1 : RegionIndexAt(SampleOf(point.X));
+
     /// <summary>True when <paramref name="sample"/> lies inside the selection.</summary>
     public bool IsInSelection(double sample)
     {
@@ -600,6 +603,10 @@ public partial class WaveformDisplay : FrameworkElement
             {
                 DrawMutedTag(dc, region, s, e, size);
             }
+            foreach (var region in regions)
+            {
+                DrawRegionLabel(dc, region, s, e, size);
+            }
         }
 
         DrawAnnotations(dc, s, e, size);
@@ -683,6 +690,63 @@ public partial class WaveformDisplay : FrameworkElement
         {
             dc.DrawText(ft, new Point(tag.X + 6, tag.Y + (tag.Height - ft.Height) / 2));
         }
+    }
+
+    private static readonly Color LabelInk = Color.FromRgb(0xF4, 0xEC, 0xD6);
+    private const double LabelSize = 11.5, LabelMinimum = 30;
+
+    /// <summary>
+    /// True when the label of region <paramref name="regionIndex"/> (<see cref="WaveformRegion.Label"/>) is not shown in full
+    /// at the present view and size: cut short with an ellipsis, left out because the region is too narrow (or the display
+    /// too low), or the region is out of view. False for a region without a label, or an index out of range. A host shows
+    /// the name another way then, such as in a tooltip.
+    /// </summary>
+    public bool IsRegionLabelCut(int regionIndex)
+    {
+        if (Regions is not { } regions || regionIndex < 0 || regionIndex >= regions.Count || string.IsNullOrEmpty(regions[regionIndex].Label))
+            return false;
+        if (Source is null || _size.Width < 2) return true;
+        var (s, e) = EffectiveView;
+        return LayOutLabel(regions[regionIndex], s, e, _size, VisualTreeHelper.GetDpi(this).PixelsPerDip) is not { Cut: false };
+    }
+
+    // Where a region's label goes: at its lower left, after the MUTED tag of a muted region, on one line cut with an ellipsis
+    // to the room there is. Null when there is no label or no room for one.
+    private (FormattedText Text, Rect Tag, bool Cut)? LayOutLabel(WaveformRegion region, double s, double e, Size size, double ppd)
+    {
+        if (string.IsNullOrEmpty(region.Label) || size.Height - Top < 24) return null;
+        double x0 = Math.Clamp(XOf(region.Start, s, e, size.Width), 0, size.Width);
+        double x1 = Math.Clamp(XOf(region.End, s, e, size.Width), 0, size.Width);
+        double left = x0 + 3;
+        if (region.IsMuted && x1 - x0 - 6 >= 8)
+        {
+            var muted = VintageArt.Text("MUTED", 11, VintageArt.Frozen(Colors.White), FontWeights.Bold, ppd);
+            left += Math.Min(muted.Width + 12, x1 - x0 - 6) + 4;
+        }
+        double room = x1 - left - 3;
+        if (room < LabelMinimum) return null;
+        var ft = VintageArt.Text(region.Label, LabelSize, VintageArt.Frozen(LabelInk), FontWeights.SemiBold, ppd);
+        bool cut = ft.Width + 12 > room;
+        if (cut)
+        {
+            ft.MaxTextWidth = Math.Max(1, room - 12);
+            ft.MaxLineCount = 1;
+            ft.Trimming = TextTrimming.CharacterEllipsis;
+        }
+        double w = Math.Min(ft.Width + 12, room);
+        return (ft, new Rect(left, size.Height - 21, w, 17), cut);
+    }
+
+    // A region's name on a dark tag with light text at its lower left, so it reads on any trace.
+    private void DrawRegionLabel(DrawingContext dc, WaveformRegion region, double s, double e, Size size)
+    {
+        if (LayOutLabel(region, s, e, size, VisualTreeHelper.GetDpi(this).PixelsPerDip) is not var (ft, tag, _)) return;
+        var rim = region.IsMuted ? MutedColor : TraceColor;
+        dc.DrawRoundedRectangle(VintageArt.Frozen(Color.FromArgb(0xE8, 0x10, 0x0F, 0x0D)),
+                                VintageArt.FrozenPen(VintageArt.Frozen(VintageArt.WithAlpha(rim, region.IsHighlighted ? 0.95 : 0.7)), 1), tag, 3, 3);
+        dc.PushClip(new RectangleGeometry(tag));
+        dc.DrawText(ft, new Point(tag.X + 6, tag.Y + (tag.Height - ft.Height) / 2));
+        dc.Pop();
     }
 
     private static readonly Color FadeColor = Color.FromRgb(0xFF, 0xB3, 0x47);

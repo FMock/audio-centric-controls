@@ -649,6 +649,7 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
                     {
                         FadeIn = new WaveformFade(Math.Round(r.Item1 * n), Math.Round((r.Item1 + 0.08) * n), curves[i].Item1),
                         FadeOut = new WaveformFade(Math.Round((r.Item2 - 0.08) * n), Math.Round(r.Item2 * n), curves[i].Item2),
+                        Label = $"Take00{i + 1}",
                     }));
                 EditedFade = null;
             }

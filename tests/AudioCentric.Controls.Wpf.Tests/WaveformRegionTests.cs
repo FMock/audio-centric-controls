@@ -255,6 +255,45 @@ public class WaveformRegionTests
     }
 
     [Fact]
+    public void ARegionsLabelIsDrawnAndReportedCutWhenItDoesNotFit()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            // A wide region, a narrow one (the name cut short) and a sliver (no room for a label); 48000 samples over 400 px.
+            var regions = new[]
+            {
+                new WaveformRegion(0, 30000) { Label = "Vocals001A" },
+                new WaveformRegion(30000, 36000) { Label = "Vocals001B with a long name" },
+                new WaveformRegion(36000, 37000) { Label = "Vocals001C" },
+                new WaveformRegion(40000, 48000),
+            };
+            var w = new WaveformDisplay { Source = Source(), ShowRuler = false, Regions = regions };
+            var labelled = RenderHelper.Render(w, new Size(400, 120));
+            RenderHelper.MaybeSave(labelled, "waveform-labels");
+            Assert.False(w.IsRegionLabelCut(0));
+            Assert.True(w.IsRegionLabelCut(1));
+            Assert.True(w.IsRegionLabelCut(2));
+            Assert.False(w.IsRegionLabelCut(3));   // no label
+            Assert.False(w.IsRegionLabelCut(9));   // no such region
+            Assert.Equal(1, w.RegionIndexAt(new Point(270, 60)));
+            var plain = RenderHelper.Render(new WaveformDisplay { Source = Source(), ShowRuler = false, Regions = regions.Select(r => r with { Label = null }).ToArray() },
+                                            new Size(400, 120));
+            static int Ivory(BitmapSource bmp)
+            {
+                var px = new byte[bmp.PixelWidth * bmp.PixelHeight * 4];
+                bmp.CopyPixels(px, bmp.PixelWidth * 4, 0);
+                int n = 0;
+                for (int i = 0; i < px.Length; i += 4)
+                {
+                    if (px[i] > 170 && px[i + 1] > 190 && px[i + 2] > 200) n++;   // BGRA: the labels' light ink (the trace is green)
+                }
+                return n;
+            }
+            Assert.True(Ivory(labelled) > Ivory(plain) + 40, $"ivory {Ivory(labelled)} vs {Ivory(plain)}");
+        });
+    }
+
+    [Fact]
     public void MoveRequestCarriesTheGesture()
     {
         var r = new WaveformMoveRequest(WaveformMoveTarget.Region, 2, -480, WaveformMovePhase.Completed);
