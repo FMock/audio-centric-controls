@@ -20,6 +20,7 @@ public sealed class AlignmentDemoModel : ObservableObject
     private double _start, _end = Length, _playhead = double.NaN;
     private IReadOnlyList<WaveformMarker> _markers;
     private IReadOnlyList<WaveformMarker>? _markersAtStart;
+    private int _selected = -1;
 
     public AlignmentDemoModel()
     {
@@ -88,6 +89,9 @@ public sealed class AlignmentDemoModel : ObservableObject
     public IReadOnlyList<WaveformCurve> Curves { get; }
     public IReadOnlyList<WaveformMarker> Markers { get => _markers; private set => Set(ref _markers, value); }
     public RelayCommand MarkerCommand { get; }
+
+    /// <summary>The marker last clicked or dragged (drawn with a handle), −1 = none.</summary>
+    public int SelectedMarker { get => _selected; private set => Set(ref _selected, value); }
     public RelayCommand LinkCommand { get; }
     public RelayCommand SpanCommand { get; }
 
@@ -102,6 +106,7 @@ public sealed class AlignmentDemoModel : ObservableObject
         {
             _markersAtStart = Markers;
             Playhead = request.Position;
+            SelectedMarker = request.Index;
             return;
         }
         if (_markersAtStart is null) return;

@@ -26,12 +26,22 @@ public partial class WaveformDisplay
         new FrameworkPropertyMetadata(null, (d, _) => ((WaveformDisplay)d).DrawOverlay()));
 
     /// <summary>
-    /// Receives a <see cref="WaveformMarkerRequest"/> for each stage of clicking or dragging a marker. When this is null,
-    /// markers are only drawn and the mouse does what it otherwise does.
+    /// Receives a <see cref="WaveformMarkerRequest"/> for each stage of clicking or dragging a marker (a click is Started
+    /// then Completed at the same position). Boundary markers are never grabbed. When this is null, markers are only drawn
+    /// and the mouse does what it otherwise does.
     /// </summary>
     public ICommand? MarkerCommand { get => (ICommand?)GetValue(MarkerCommandProperty); set => SetValue(MarkerCommandProperty, value); }
     public static readonly DependencyProperty MarkerCommandProperty = DependencyProperty.Register(
         nameof(MarkerCommand), typeof(ICommand), typeof(WaveformDisplay), new FrameworkPropertyMetadata(null));
+
+    /// <summary>
+    /// The index of the marker the host has selected (−1 = none, the default): drawn brighter and wider, with a handle at
+    /// its top, so a person can see which one an edit will act on.
+    /// </summary>
+    public int SelectedMarker { get => (int)GetValue(SelectedMarkerProperty); set => SetValue(SelectedMarkerProperty, value); }
+    public static readonly DependencyProperty SelectedMarkerProperty = DependencyProperty.Register(
+        nameof(SelectedMarker), typeof(int), typeof(WaveformDisplay),
+        new FrameworkPropertyMetadata(-1, (d, _) => ((WaveformDisplay)d).DrawOverlay()));
 
     /// <summary>Ranges tinted over the lanes with a bar along their foot (see <see cref="WaveformSpan"/>); null = none.</summary>
     public IReadOnlyList<WaveformSpan>? Spans { get => (IReadOnlyList<WaveformSpan>?)GetValue(SpansProperty); set => SetValue(SpansProperty, value); }
@@ -53,13 +63,13 @@ public partial class WaveformDisplay
         nameof(Curves), typeof(IReadOnlyList<WaveformCurve>), typeof(WaveformDisplay),
         new FrameworkPropertyMetadata(null, (d, _) => ((WaveformDisplay)d).DrawOverlay()));
 
-    /// <summary>The marker within reach of <paramref name="x"/> (DIPs), or −1.</summary>
+    /// <summary>The marker a press at <paramref name="x"/> (DIPs) would grab, or −1 (boundary markers are never grabbed).</summary>
     public int MarkerIndexAt(double x)
     {
         if (Source is null || _size.Width <= 0) return -1;
         var (s, e) = EffectiveView;
         double perDip = (e - s) / Math.Max(1, _size.Width);
-        return WaveformAnnotations.MarkerNear(Markers, SampleOf(x), MarkerReach * perDip);
+        return WaveformAnnotations.MarkerNear(Markers, SampleOf(x), MarkerReach * perDip, grabbableOnly: true);
     }
 
     /// <summary>The topmost span whose bar is under the point (DIPs), or −1.</summary>
@@ -217,7 +227,8 @@ public partial class WaveformDisplay
                 var marker = markers[i];
                 double x = XOf(i == _markerIndex && _drag == DragMode.Marker ? _markerPosition : marker.Position, s, e, size.Width);
                 if (x < -8 || x > size.Width + 8) continue;
-                DrawMarker(dc, marker, x, top, bottom, i == _markerIndex && _drag == DragMode.Marker);
+                if (i == SelectedMarker) DrawSelection(dc, marker, x, top, bottom);
+                DrawMarker(dc, marker, x, top, bottom, i == _markerIndex && _drag == DragMode.Marker || i == SelectedMarker);
                 if (!string.IsNullOrEmpty(marker.Label) && x + 3 >= labelRight)
                 {
                     var ft = VintageArt.Text(marker.Label, 11, VintageArt.Frozen(MarkerColor(marker.Kind)), FontWeights.SemiBold, ppd);
@@ -235,6 +246,19 @@ public partial class WaveformDisplay
             var ft = VintageArt.Text(text, 12, VintageArt.Frozen(Color.FromRgb(0xF4, 0xF1, 0xE6)), FontWeights.SemiBold, ppd);
             PlotArt.DrawReadoutBox(dc, ft, new Point(x + 6, bottom - ft.Height - 14), new Rect(0, top, size.Width, Math.Max(1, bottom - top)));
         }
+    }
+
+    // A broad halo behind the selected marker and a square handle at its top, in its own colour.
+    private static void DrawSelection(DrawingContext dc, WaveformMarker marker, double x, double top, double bottom)
+    {
+        var color = MarkerColor(marker.Kind);
+        var halo = new Pen(VintageArt.Frozen(VintageArt.WithAlpha(color, 0.28)), 7);
+        halo.Freeze();
+        double px = Math.Round(x) + 0.5;
+        dc.DrawLine(halo, new Point(px, top), new Point(px, bottom));
+        var edge = new Pen(VintageArt.Frozen(Color.FromRgb(0xF4, 0xF1, 0xE6)), 1.5);
+        edge.Freeze();
+        dc.DrawRectangle(VintageArt.Frozen(color), edge, new Rect(px - 5, top + 1, 10, 10));
     }
 
     private static void DrawMarker(DrawingContext dc, WaveformMarker marker, double x, double top, double bottom, bool dragged)

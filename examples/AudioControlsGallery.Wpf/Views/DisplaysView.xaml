@@ -207,7 +207,7 @@
                                             VisibleStartSample="{Binding ViewStart}" VisibleEndSample="{Binding ViewEnd}" />
                     <acc:WaveformDisplay Height="170" Source="{Binding Aligned}" Playhead="{Binding Playhead}" ShowRuler="False"
                                          VisibleStartSample="{Binding ViewStart}" VisibleEndSample="{Binding ViewEnd}"
-                                         Markers="{Binding Markers}" MarkerCommand="{Binding MarkerCommand}"
+                                         Markers="{Binding Markers}" MarkerCommand="{Binding MarkerCommand}" SelectedMarker="{Binding SelectedMarker}"
                                          Spans="{Binding Spans}" SpanCommand="{Binding SpanCommand}" Curves="{Binding Curves}" />
                     <TextBlock Text="SECOND TAKE · ALIGNED" Style="{StaticResource Note}" Margin="0,2,0,0" />
                     <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"

@@ -152,12 +152,19 @@ public static class WaveformAnnotations
     }
 
     /// <summary>The marker nearest <paramref name="sample"/> within <paramref name="reach"/> samples, or −1; ties go to the later (topmost).</summary>
-    public static int MarkerNear(IReadOnlyList<WaveformMarker>? markers, double sample, double reach)
+    public static int MarkerNear(IReadOnlyList<WaveformMarker>? markers, double sample, double reach) => MarkerNear(markers, sample, reach, false);
+
+    /// <summary>
+    /// As the other overload; with <paramref name="grabbableOnly"/>, <see cref="WaveformMarkerKind.Boundary"/> markers
+    /// (which only show where pieces meet) are passed over, so a press reaches the marker or lane behind them.
+    /// </summary>
+    public static int MarkerNear(IReadOnlyList<WaveformMarker>? markers, double sample, double reach, bool grabbableOnly)
     {
         int best = -1;
         double bestDistance = double.MaxValue;
         for (int i = 0; i < (markers?.Count ?? 0); i++)
         {
+            if (grabbableOnly && markers![i].Kind == WaveformMarkerKind.Boundary) continue;
             double d = Math.Abs(markers![i].Position - sample);
             if (d <= reach && d <= bestDistance)
             {

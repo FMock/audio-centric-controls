@@ -80,6 +80,22 @@ public class AlignmentControlTests
     }
 
     [Fact]
+    public void ASelectedMarkerIsDrawnWiderWithAHandle()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var w = Annotated();
+            var plain = RenderHelper.Render(w, new Size(800, 220));
+            w.SelectedMarker = 1;
+            var selected = RenderHelper.Render(w, new Size(800, 220));
+            RenderHelper.MaybeSave(selected, "waveform-selected-marker");
+            Assert.True(RenderHelper.InkCoverage(selected) > RenderHelper.InkCoverage(plain));
+            w.SelectedMarker = 99;   // out of range: drawn as none
+            Assert.Equal(RenderHelper.InkCoverage(plain), RenderHelper.InkCoverage(RenderHelper.Render(w, new Size(800, 220))), 6);
+        });
+    }
+
+    [Fact]
     public void TheLinkStripDrawsAndSendsClickedLinks()
     {
         RenderHelper.RunSta(() =>
