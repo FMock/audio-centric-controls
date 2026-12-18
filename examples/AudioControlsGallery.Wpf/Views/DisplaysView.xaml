@@ -180,7 +180,8 @@
                     <acc:WaveformDisplay x:Name="Waveform" Height="280"
                                          Source="{Binding Recording}" Playhead="{Binding Playhead}"
                                          SelectionStart="{Binding SelectionStart}" SelectionEnd="{Binding SelectionEnd}"
-                                         Regions="{Binding WaveRegions}" IsMoveMode="{Binding IsWaveMoveMode}" MoveCommand="{Binding WaveMoveCommand}"
+                                         Regions="{Binding WaveRegions}" ClickSelectsRegion="True" RegionToggleCommand="{Binding WaveRegionToggleCommand}"
+                                         IsMoveMode="{Binding IsWaveMoveMode}" MoveCommand="{Binding WaveMoveCommand}"
                                          IsTrimMode="{Binding IsWaveTrimMode}" TrimCommand="{Binding WaveTrimCommand}"
                                          EditedFade="{Binding EditedFade}" FadeChangeCommand="{Binding FadeChangeCommand}" />
                     <DockPanel Margin="0,8,0,0">
@@ -189,7 +190,7 @@
                         <TextBlock Text="{Binding SelectionText}" Style="{StaticResource Note}" HorizontalAlignment="Right" />
                     </DockPanel>
                     <TextBlock Style="{StaticResource Note}" Margin="0,6,0,0"
-                               Text="Click to place the playhead · drag to select (Play loops the selection) · wheel to zoom at the pointer · Shift+wheel or right-drag to scroll · Ctrl+wheel for amplitude · 0 fits. The outlined blocks are Regions (a host's clips): double-click one to select it; with the hand (move mode) drag a region or the selection. With the brackets (trim mode) drag a region's start or end; its fade goes along. Their amber ends are fades and the blue X is a crossfade; the wedge button edits them. Broad zoom draws a peak-preserving min/max envelope per pixel; zoomed in you see individual samples." />
+                               Text="Click to place the playhead · drag to select (Play loops the selection) · wheel to zoom at the pointer · Shift+wheel or right-drag to scroll · Ctrl+wheel for amplitude · 0 fits. The outlined blocks are Regions (a host's clips): a click on one selects it without moving the playhead (ClickSelectsRegion; click empty space or the ruler to place the playhead), Ctrl+click adds or removes more (drawn as the selection is); with the hand (move mode) drag a region or the selection. With the brackets (trim mode) drag a region's start or end; its fade goes along. Their amber ends are fades and the blue X is a crossfade; the wedge button edits them. Broad zoom draws a peak-preserving min/max envelope per pixel; zoomed in you see individual samples." />
                 </StackPanel>
             </Border>
 

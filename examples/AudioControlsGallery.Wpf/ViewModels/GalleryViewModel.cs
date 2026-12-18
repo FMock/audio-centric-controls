@@ -667,6 +667,15 @@ public sealed class GalleryViewModel : ObservableObject, IDisposable
 
     public bool IsWaveMoveMode { get => _isWaveMoveMode; set => Set(ref _isWaveMoveMode, value); }
 
+    private RelayCommand? _waveRegionToggleCommand;
+
+    /// <summary>Ctrl+click on a region: selects it, or takes it out of the selection (drawn as the selection is).</summary>
+    public RelayCommand WaveRegionToggleCommand => _waveRegionToggleCommand ??= new RelayCommand(p =>
+    {
+        int index = (int)p!;
+        WaveRegions = WaveRegions.Select((r, i) => i == index ? r with { IsSelected = !r.IsSelected } : r).ToArray();
+    });
+
     /// <summary>Moves the dragged region, or every region inside the dragged selection.</summary>
     public RelayCommand WaveMoveCommand => _waveMoveCommand ??= new RelayCommand(p =>
     {

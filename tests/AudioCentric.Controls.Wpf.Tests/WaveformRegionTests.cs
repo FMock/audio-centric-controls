@@ -302,6 +302,164 @@ public class WaveformRegionTests
         Assert.False(new WaveformRegion(10, 20).Contains(20));
     }
 
+    // 48000 samples over 480 px (100 samples a pixel), a 20 px ruler, two regions and the playhead at 2000.
+    private static WaveformDisplay Clickable(bool clickSelects)
+    {
+        var w = new WaveformDisplay
+        {
+            Source = Source(),
+            Regions = new[] { new WaveformRegion(10000, 20000), new WaveformRegion(30000, 40000) },
+            ClickSelectsRegion = clickSelects,
+            Playhead = 2000,
+        };
+        RenderHelper.Render(w, new Size(480, 120));
+        return w;
+    }
+
+    private static (double, double) SelectionOf(WaveformDisplay w) => (w.SelectionStart, w.SelectionEnd);
+
+    [Fact]
+    public void WithClickSelectsRegionAClickOnARegionSelectsItAndNeverMovesThePlayhead()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var w = Clickable(clickSelects: true);
+            // Pressed on the first region: nothing changes until the button comes up.
+            w.PressLeft(new Point(150, 60), 1, ModifierKeys.None);
+            Assert.Equal(2000, w.Playhead);
+            Assert.Equal((double.NaN, double.NaN), SelectionOf(w));
+            w.Release();
+            Assert.Equal((10000.0, 20000.0), SelectionOf(w));
+            Assert.Equal(2000, w.Playhead);
+            // A double-click's second click selects it again; the playhead stays where it was through both.
+            w.PressLeft(new Point(150, 60), 2, ModifierKeys.None);
+            w.Release();
+            Assert.Equal((10000.0, 20000.0), SelectionOf(w));
+            Assert.Equal(2000, w.Playhead);
+            // Another region.
+            w.PressLeft(new Point(350, 60), 1, ModifierKeys.None);
+            w.Release();
+            Assert.Equal((30000.0, 40000.0), SelectionOf(w));
+            Assert.Equal(2000, w.Playhead);
+            // Empty space places the playhead (at once) and clears the selection.
+            w.PressLeft(new Point(250, 60), 1, ModifierKeys.None);
+            Assert.Equal(25000, w.Playhead);
+            Assert.Equal((double.NaN, double.NaN), SelectionOf(w));
+            w.Release();
+            // So does the ruler, even above a region (regions are drawn below it).
+            w.PressLeft(new Point(150, 10), 1, ModifierKeys.None);
+            w.Release();
+            Assert.Equal(15000, w.Playhead);
+            Assert.Equal((double.NaN, double.NaN), SelectionOf(w));
+            Assert.Equal(-1, w.RegionIndexAt(new Point(150, 10)));
+            Assert.Equal(0, w.RegionIndexAt(new Point(150, 60)));
+        });
+    }
+
+    [Fact]
+    public void WithClickSelectsRegionADragFromARegionSelectsARangeFromWhereItStarted()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var w = Clickable(clickSelects: true);
+            w.PressLeft(new Point(150, 60), 1, ModifierKeys.None);
+            w.DragTo(new Point(151, 60));   // under 3 px: still a click
+            Assert.Equal(2000, w.Playhead);
+            w.DragTo(new Point(170, 60));
+            Assert.Equal((15000.0, 17000.0), SelectionOf(w));
+            Assert.Equal(15000, w.Playhead);   // a drag places the playhead where it started, as anywhere else
+            w.Release();
+            Assert.Equal((15000.0, 17000.0), SelectionOf(w));   // not the whole region
+        });
+    }
+
+    [Fact]
+    public void WithoutClickSelectsRegionEveryClickPlacesThePlayhead()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var w = Clickable(clickSelects: false);
+            w.PressLeft(new Point(150, 60), 1, ModifierKeys.None);
+            Assert.Equal(15000, w.Playhead);
+            Assert.Equal((double.NaN, double.NaN), SelectionOf(w));
+            w.Release();
+            Assert.Equal((double.NaN, double.NaN), SelectionOf(w));
+            w.PressLeft(new Point(150, 60), 2, ModifierKeys.None);   // a double-click selects the region
+            w.Release();
+            Assert.Equal((10000.0, 20000.0), SelectionOf(w));
+        });
+    }
+
+    [Fact]
+    public void ACtrlDoubleClickTogglesARegionOnce()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            foreach (bool clickSelects in new[] { true, false })
+            {
+                var w = Clickable(clickSelects);
+                var command = new Recorder();
+                w.RegionToggleCommand = command;
+                w.PressLeft(new Point(350, 60), 1, ModifierKeys.Control);
+                w.Release();
+                w.PressLeft(new Point(350, 60), 2, ModifierKeys.Control);
+                w.Release();
+                Assert.Equal(new object?[] { 1 }, command.Received);
+                w.PressLeft(new Point(150, 60), 1, ModifierKeys.Control);
+                w.Release();
+                Assert.Equal(new object?[] { 1, 0 }, command.Received);
+                Assert.Equal(2000, w.Playhead);
+                Assert.Equal((double.NaN, double.NaN), SelectionOf(w));
+            }
+        });
+    }
+
+    [Fact]
+    public void ASelectedRegionIsDrawnExactlyAsTheSelection()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var plain = new WaveformRegion(10000, 20000) { Label = "Take001" };
+            var asSelection = new WaveformDisplay { Source = Source(), Regions = new[] { plain }, SelectionStart = 10000, SelectionEnd = 20000 };
+            var asRegion = new WaveformDisplay { Source = Source(), Regions = new[] { plain with { IsSelected = true } } };
+            var unselected = new WaveformDisplay { Source = Source(), Regions = new[] { plain } };
+            var a = RenderHelper.Render(asSelection, new Size(480, 120));
+            var b = RenderHelper.Render(asRegion, new Size(480, 120));
+            var c = RenderHelper.Render(unselected, new Size(480, 120));
+            RenderHelper.MaybeSave(b, "waveform-selected-region");
+            static byte[] Pixels(BitmapSource bmp)
+            {
+                var px = new byte[bmp.PixelWidth * bmp.PixelHeight * 4];
+                bmp.CopyPixels(px, bmp.PixelWidth * 4, 0);
+                return px;
+            }
+            Assert.Equal(Pixels(a), Pixels(b));
+            Assert.NotEqual(Pixels(c), Pixels(b));
+        });
+    }
+
+    [Fact]
+    public void OverlappingSelectedStretchesAreWashedOnce()
+    {
+        RenderHelper.RunSta(() =>
+        {
+            var w = new WaveformDisplay
+            {
+                Source = Source(),
+                Regions = new[]
+                {
+                    new WaveformRegion(10000, 20000) { IsSelected = true },
+                    new WaveformRegion(18000, 26000) { IsSelected = true },   // a crossfade with the first
+                    new WaveformRegion(26000, 30000) { IsSelected = true },   // touches the second: its edge stays
+                    new WaveformRegion(40000, 44000),
+                },
+                SelectionStart = 12000,
+                SelectionEnd = 14000,   // inside the first
+            };
+            Assert.Equal(new[] { (10000.0, 26000.0), (26000.0, 30000.0) }, w.SelectedStretches());
+        });
+    }
+
     [Fact]
     public void HandAndScissorsGlyphsFitTheDesignBox()
     {

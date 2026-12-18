@@ -20,7 +20,9 @@ namespace AudioCentric.Controls.Wpf.Controls;
 /// </para>
 /// <para>
 /// Regions (<see cref="Regions"/>, e.g. the clips of a track) are drawn as outlined blocks; a double-click on one selects
-/// it. In <see cref="IsMoveMode"/> the pointer is a hand: dragging inside the selection, or on a region, sends
+/// it (with <see cref="ClickSelectsRegion"/>, a click does, and the playhead is placed only by clicks off the regions), and
+/// a Ctrl+click sends it to <see cref="RegionToggleCommand"/>. A region the host marks <see cref="WaveformRegion.IsSelected"/>
+/// is drawn as the selection is. In <see cref="IsMoveMode"/> the pointer is a hand: dragging inside the selection, or on a region, sends
 /// <see cref="WaveformMoveRequest"/>s to <see cref="MoveCommand"/> (the host moves its audio); elsewhere it selects as usual.
 /// </para>
 /// <para>
@@ -153,8 +155,9 @@ public partial class WaveformDisplay : FrameworkElement
 
     /// <summary>
     /// Receives the index (an <see cref="int"/>) of a region that was Ctrl+clicked, so the host can add it to a
-    /// selection of several regions or take it out (and show that with <see cref="WaveformRegion.IsHighlighted"/>). The
-    /// playhead and the sample selection stay as they are. When this is null, a Ctrl+click is an ordinary click.
+    /// selection of several regions or take it out (and show that with <see cref="WaveformRegion.IsSelected"/>). The
+    /// playhead and the sample selection stay as they are. A Ctrl+double-click sends the region once (its first click),
+    /// since a second toggle would undo the first. When this is null, a Ctrl+click is an ordinary click.
     /// </summary>
     public ICommand? RegionToggleCommand { get => (ICommand?)GetValue(RegionToggleCommandProperty); set => SetValue(RegionToggleCommandProperty, value); }
     public static readonly DependencyProperty RegionToggleCommandProperty = DependencyProperty.Register(
@@ -168,6 +171,19 @@ public partial class WaveformDisplay : FrameworkElement
         command.Execute(index);
         return true;
     }
+
+    /// <summary>
+    /// A click on a region selects it, and a click never moves the playhead onto a region: as in most digital audio
+    /// workstations, a click on a clip selects the clip and a click on empty space (or on the ruler) places the playhead.
+    /// The region is selected (<see cref="SelectionStart"/> and <see cref="SelectionEnd"/> set to its ends, as a
+    /// double-click does) when the button comes up without a drag; a drag selects from where it started, as anywhere else,
+    /// and places the playhead there once it starts. So a double-click on a region never moves the playhead either: both
+    /// its clicks select the region. False (the default): every click places the playhead, and a double-click on a region
+    /// selects it.
+    /// </summary>
+    public bool ClickSelectsRegion { get => (bool)GetValue(ClickSelectsRegionProperty); set => SetValue(ClickSelectsRegionProperty, value); }
+    public static readonly DependencyProperty ClickSelectsRegionProperty = DependencyProperty.Register(
+        nameof(ClickSelectsRegion), typeof(bool), typeof(WaveformDisplay), new FrameworkPropertyMetadata(false));
 
     /// <summary>The fade being edited, with a handle at each end; null (the default) = none. The user can end the editing.</summary>
     public WaveformFadeId? EditedFade { get => (WaveformFadeId?)GetValue(EditedFadeProperty); set => SetValue(EditedFadeProperty, value); }
@@ -291,8 +307,11 @@ public partial class WaveformDisplay : FrameworkElement
         return -1;
     }
 
-    /// <summary>Index in <see cref="Regions"/> of the topmost region at a point of the display (in DIPs), or −1.</summary>
-    public int RegionIndexAt(Point point) => Source is null ? -1 : RegionIndexAt(SampleOf(point.X));
+    /// <summary>
+    /// Index in <see cref="Regions"/> of the topmost region at a point of the display (in DIPs), or −1. Regions are drawn
+    /// below the ruler, so a point on the ruler is on none.
+    /// </summary>
+    public int RegionIndexAt(Point point) => Source is null || point.Y < Top ? -1 : RegionIndexAt(SampleOf(point.X));
 
     /// <summary>True when <paramref name="sample"/> lies inside the selection.</summary>
     public bool IsInSelection(double sample)
@@ -611,18 +630,10 @@ public partial class WaveformDisplay : FrameworkElement
 
         DrawAnnotations(dc, s, e, size);
 
-        double a = SelectionStart, b = SelectionEnd;
-        if (!double.IsNaN(a) && !double.IsNaN(b) && b != a)
+        // The selection, and the regions the host has selected, in one look: however a region was selected, it reads the same.
+        foreach (var (from, to) in SelectedStretches())
         {
-            double x0 = Math.Clamp(XOf(Math.Min(a, b), s, e, size.Width), 0, size.Width);
-            double x1 = Math.Clamp(XOf(Math.Max(a, b), s, e, size.Width), 0, size.Width);
-            if (x1 > x0)
-            {
-                dc.DrawRectangle(VintageArt.Frozen(Color.FromArgb(60, 0xB8, 0xFF, 0x9C)), null, new Rect(x0, top, x1 - x0, size.Height - top));
-                var edge = VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(160, 0xB8, 0xFF, 0x9C)), 1);
-                dc.DrawLine(edge, new Point(x0, top), new Point(x0, size.Height));
-                dc.DrawLine(edge, new Point(x1, top), new Point(x1, size.Height));
-            }
+            DrawSelected(dc, from, to, s, e, size);
         }
 
         DrawTrimHandles(dc, s, e, size);
@@ -654,6 +665,48 @@ public partial class WaveformDisplay : FrameworkElement
             focus.Freeze();
             dc.DrawRoundedRectangle(null, focus, new Rect(0.5, 0.5, size.Width - 1, size.Height - 1), 4, 4);
         }
+    }
+
+    private static readonly Color SelectedColor = Color.FromRgb(0xB8, 0xFF, 0x9C);
+
+    // The selection and the selected regions as stretches of samples, in order, those that overlap (a crossfade, a region
+    // inside the selection) joined so no part is washed twice. Stretches that only touch stay apart, keeping their edges.
+    internal List<(double From, double To)> SelectedStretches()
+    {
+        var stretches = new List<(double From, double To)>();
+        foreach (var region in Regions ?? [])
+        {
+            if (region.IsSelected && region.End > region.Start) stretches.Add((region.Start, region.End));
+        }
+        double a = SelectionStart, b = SelectionEnd;
+        if (!double.IsNaN(a) && !double.IsNaN(b) && b != a) stretches.Add((Math.Min(a, b), Math.Max(a, b)));
+        stretches.Sort();
+        var joined = new List<(double From, double To)>();
+        foreach (var stretch in stretches)
+        {
+            if (joined.Count > 0 && stretch.From < joined[^1].To)
+            {
+                joined[^1] = (joined[^1].From, Math.Max(joined[^1].To, stretch.To));
+            }
+            else
+            {
+                joined.Add(stretch);
+            }
+        }
+        return joined;
+    }
+
+    // A selected stretch (the selection, or a selected region): a green wash below the ruler between green edges.
+    private void DrawSelected(DrawingContext dc, double from, double to, double s, double e, Size size)
+    {
+        double x0 = Math.Clamp(XOf(from, s, e, size.Width), 0, size.Width);
+        double x1 = Math.Clamp(XOf(to, s, e, size.Width), 0, size.Width);
+        if (x1 <= x0) return;
+        double top = Top;
+        dc.DrawRectangle(VintageArt.Frozen(Color.FromArgb(60, SelectedColor.R, SelectedColor.G, SelectedColor.B)), null, new Rect(x0, top, x1 - x0, size.Height - top));
+        var edge = VintageArt.FrozenPen(VintageArt.Frozen(Color.FromArgb(160, SelectedColor.R, SelectedColor.G, SelectedColor.B)), 1);
+        dc.DrawLine(edge, new Point(x0, top), new Point(x0, size.Height));
+        dc.DrawLine(edge, new Point(x1, top), new Point(x1, size.Height));
     }
 
     private static readonly Color MutedColor = Color.FromRgb(0xA8, 0xA8, 0xA4);
@@ -1011,28 +1064,38 @@ public partial class WaveformDisplay : FrameworkElement
         base.OnMouseLeftButtonDown(e);
         Focus();
         if (Source == null) return;
-        _dragStartPoint = e.GetPosition(this);
-        _dragAnchorSample = SampleOf(_dragStartPoint.X);
+        PressLeft(e.GetPosition(this), e.ClickCount, Keyboard.Modifiers);
+        e.Handled = true;
+    }
 
-        if (PressEditedFade(_dragStartPoint) || PressTrimHandle(_dragStartPoint) || PressAnnotation(_dragStartPoint))
+    private int _clickedRegion = -1;   // ClickSelectsRegion: the region pressed on, selected if the button comes up without a drag
+
+    // The left button went down at `point` (DIPs), the `clickCount`th click of a run, with `modifiers` held. Internal so the
+    // tests can drive it without a mouse.
+    internal void PressLeft(Point point, int clickCount, ModifierKeys modifiers)
+    {
+        if (Source == null) return;
+        _dragStartPoint = point;
+        _dragAnchorSample = SampleOf(point.X);
+        _clickedRegion = -1;
+
+        if (PressEditedFade(point) || PressTrimHandle(point) || PressAnnotation(point))
         {
-            e.Handled = true;
             return;
         }
-        if (Keyboard.Modifiers == ModifierKeys.Control && RequestRegionToggle(_dragAnchorSample))
+        // Where clicks select regions, the ruler above them is not part of them: a click there places the playhead.
+        int region = ClickSelectsRegion ? RegionIndexAt(point) : RegionIndexAt(_dragAnchorSample);
+        if (modifiers == ModifierKeys.Control && region >= 0 && RegionToggleCommand is { } toggle && toggle.CanExecute(region))
         {
-            e.Handled = true;
+            // A Ctrl+double-click toggles the region once: its first click did, and a second toggle would undo that.
+            if (clickCount == 1) toggle.Execute(region);
             return;
         }
 
         // Double-click on a region: select it.
-        int region = RegionIndexAt(_dragAnchorSample);
-        if (e.ClickCount == 2 && region >= 0)
+        if (clickCount == 2 && region >= 0)
         {
-            var r = Regions![region];
-            SetCurrentValue(SelectionStartProperty, r.Start);
-            SetCurrentValue(SelectionEndProperty, r.End);
-            e.Handled = true;
+            SelectRegion(region);
             return;
         }
 
@@ -1048,15 +1111,27 @@ public partial class WaveformDisplay : FrameworkElement
             _drag = DragMode.Move;
             CaptureMouse();
             SendMove(WaveformMovePhase.Started);
-            e.Handled = true;
             return;
         }
         _drag = DragMode.Select;
         CaptureMouse();
+        if (ClickSelectsRegion && region >= 0)
+        {
+            // Nothing changes yet: released here, the click selects the region; dragged, it selects from here (DragTo).
+            _clickedRegion = region;
+            return;
+        }
         SetCurrentValue(PlayheadProperty, Math.Clamp(_dragAnchorSample, 0, Source.Length));
         SetCurrentValue(SelectionStartProperty, double.NaN);
         SetCurrentValue(SelectionEndProperty, double.NaN);
-        e.Handled = true;
+    }
+
+    // The selection becomes the region's span.
+    private void SelectRegion(int index)
+    {
+        var r = Regions![index];
+        SetCurrentValue(SelectionStartProperty, r.Start);
+        SetCurrentValue(SelectionEndProperty, r.End);
     }
 
     protected override void OnMouseRightButtonDown(MouseButtonEventArgs e)
@@ -1078,7 +1153,13 @@ public partial class WaveformDisplay : FrameworkElement
             SetHoverEdge(Source is null ? null : TrimHandleAt(e.GetPosition(this).X));
         }
         if (_drag == DragMode.None || Source == null) return;
-        var p = e.GetPosition(this);
+        DragTo(e.GetPosition(this));
+    }
+
+    // The pointer moved to `p` (DIPs) with a button held. Internal so the tests can drive it without a mouse.
+    internal void DragTo(Point p)
+    {
+        if (_drag == DragMode.None || Source == null) return;
         if (_drag == DragMode.Marker)
         {
             DragMarker(p);
@@ -1117,6 +1198,13 @@ public partial class WaveformDisplay : FrameworkElement
         }
         if (_drag == DragMode.Select && Math.Abs(p.X - _dragStartPoint.X) >= 3)
         {
+            if (_clickedRegion >= 0)
+            {
+                // A press on a region became a drag: it selects from where it started, and the playhead goes there, as a
+                // press off the regions puts it at once.
+                _clickedRegion = -1;
+                SetCurrentValue(PlayheadProperty, Math.Clamp(_dragAnchorSample, 0, Source.Length));
+            }
             double cur = Math.Clamp(SampleOf(p.X), 0, Source.Length);
             SetCurrentValue(SelectionStartProperty, Math.Min(_dragAnchorSample, cur));
             SetCurrentValue(SelectionEndProperty, Math.Max(_dragAnchorSample, cur));
@@ -1148,6 +1236,21 @@ public partial class WaveformDisplay : FrameworkElement
     protected override void OnMouseUp(MouseButtonEventArgs e)
     {
         base.OnMouseUp(e);
+        Release();
+    }
+
+    // The button came up: end what it was doing. Internal so the tests can drive it without a mouse.
+    internal void Release()
+    {
+        if (_drag == DragMode.Select && _clickedRegion >= 0)
+        {
+            int clicked = _clickedRegion;   // a click on a region, released without a drag, selects it
+            _clickedRegion = -1;
+            _drag = DragMode.None;
+            ReleaseMouseCapture();
+            if (clicked < (Regions?.Count ?? 0)) SelectRegion(clicked);
+            return;
+        }
         if (_drag == DragMode.Marker)
         {
             _drag = DragMode.None;   // before releasing the capture, so the lost capture does not cancel it
@@ -1203,6 +1306,11 @@ public partial class WaveformDisplay : FrameworkElement
             _drag = DragMode.None;
             _dragFadePosition = _dragFadeOrigin;
             SendFadeChange(WaveformMovePhase.Cancelled);
+        }
+        else if (_drag == DragMode.Select)
+        {
+            _drag = DragMode.None;   // the press was taken away (another window, for example): a click on a region selects nothing
+            _clickedRegion = -1;
         }
     }
 
