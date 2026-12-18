@@ -19,6 +19,13 @@ public sealed record WaveformRegion(double Start, double End, bool IsHighlighted
     public bool IsMuted { get; init; }
 
     /// <summary>
+    /// The region is selected (one of several a host lets the user pick, for example with Ctrl+click): it is drawn exactly
+    /// as the selection is, under the same green wash between green edges, so a selected region looks the same however it
+    /// was selected. <see cref="IsHighlighted"/> is the lighter cue for a region being worked on (dragged or trimmed).
+    /// </summary>
+    public bool IsSelected { get; init; }
+
+    /// <summary>
     /// The region's name (a clip's name), or null for none: drawn as a small dark tag with light text at the region's lower
     /// left (after the MUTED tag), cut short with an ellipsis when the region is narrow and left out when it is narrower
     /// still; <c>WaveformDisplay.IsRegionLabelCut</c> tells a host when to show it some other way (a tooltip).
